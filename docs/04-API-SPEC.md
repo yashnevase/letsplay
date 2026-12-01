@@ -1,17 +1,17 @@
 # API spec — `/api/v1`, JSON, cookie auth + CSRF, all inputs Zod-validated
 Envelope: success `{ "success":true, "data":…, "meta":{ "nextCursor", "hasMore" } }` · failure `{ "success":false, "error":{ "code","message","details?","requestId" } }`. Codes live in `packages/shared/errors.ts` (see `10-ARCHITECTURE-STANDARDS.md` §4).
-Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **A** admin · **S** super admin. Unsafe methods need `X-CSRF-Token` (except webhooks). Lists use `?cursor=&limit=` (max 50). `Idempotency-Key` header on hold/order creation.
+Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **A** admin · **S** super admin. Browser writes need `X-CSRF-Token` and an allowed `Origin`. Webhooks use signatures. Anonymous client error reports have a separate rate limit and do not use session credentials. Lists use `?cursor=&limit=` (max 50). `Idempotency-Key` header on hold/order creation.
 
 ## Auth & account
 | Method | Path | Access | Notes |
 |---|---|---|---|
 | POST | /auth/signup | G | email, name, password → sends verify email (outbox); rate limited |
-| POST | /auth/login | G | sets `lp_at`, `lp_rt`, `lp_csrf`; lockout backoff |
+| POST | /auth/login | G | verified accounts only; sets `lp_at`, `lp_rt`, `lp_csrf`; lockout backoff |
 | POST | /auth/refresh | G (cookie) | rotates refresh; reuse ⇒ 401 `TOKEN_REUSED`, family revoked |
 | POST | /auth/logout | U | revokes family, clears cookies |
-| POST | /auth/verify-email | G | `{token}` |
-| POST | /auth/forgot-password | G | always 200; emails link if account exists |
-| POST | /auth/reset-password | G | `{token, password}`; revokes all refresh families |
+| POST | /auth/verify-email | G | `{token,password}`; mailbox owner chooses the active password |
+| POST | /auth/forgot-password | G | always 200 for accepted requests; queues one reset link per account per minute |
+| POST | /auth/reset-password | G | `{token, password}`; verifies mailbox ownership and revokes all refresh families |
 | GET | /auth/csrf | G | (re)issues `lp_csrf` |
 | GET/PATCH | /me | U | profile, city, bio, avatar_url |
 | POST | /me/change-password | U | revokes other sessions |

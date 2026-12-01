@@ -1,0 +1,14 @@
+/** Mount versioned feature routers in a single composition root. */
+import { Router } from "express";
+import { authRoutes } from "./auth/routes";
+import { organizerRoutes, organizerAdminRoutes } from "./organizers/routes";
+import { userRoutes } from "./users/routes";
+
+export function apiRoutes() {
+  const router = Router();
+  router.use("/auth", authRoutes());
+  router.use("/me", userRoutes);
+  router.use("/organizers", organizerRoutes);
+  router.use("/admin", organizerAdminRoutes);
+  return router;
+}

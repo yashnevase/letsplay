@@ -11,6 +11,12 @@ LetsPlay is a sports booking and tournament platform. The current build includes
 
 The API writes structured logs to stdout. Dev also mirrors them to `logs/dev.log`, retaining one rotated file. Use the `X-Request-Id` response header to find a request in the logs.
 
+## Account API and development mail
+
+Fetch `GET /api/v1/auth/csrf` before a browser write. Send the returned token in `X-CSRF-Token` with cookies and use an allowed origin. Signup queues a verification link. The mailbox owner chooses the active password on that screen. Mailpit receives development mail on SMTP port 1025, and the inbox is on port 8025.
+
+Set `APP_BASE_URL` to the public web origin. Production requires HTTPS and a private `JWT_ACCESS_SECRET`. If a reverse proxy fronts the API, list its exact addresses in `TRUST_PROXY` so rate limits can distinguish client IPs.
+
 ## Verify the foundation
 
 Run `npm run typecheck`, `npm run lint`, `npm run check:unused`, `npm test`, and `npm run build`. For the browser smoke test, run `npx playwright install chromium` and `npm run test:e2e` after the build. CI runs an extra database connectivity test with PostgreSQL and SQLite.

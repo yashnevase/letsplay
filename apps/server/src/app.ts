@@ -1,5 +1,9 @@
 /** Compose the HTTP app independently of the listener for integration tests. */
 import { resolve } from "node:path";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { env, trustedOrigins } from "./config/env";
+import { apiRoutes } from "./modules";
 import express from "express";
 import helmet from "helmet";
 import { API_PREFIX, BODY_LIMIT, PUBLIC_READ_LIMIT } from "./constants/http";
@@ -17,13 +21,45 @@ const publicDir = resolve(__dirname, "../public");
 export function createApp(probes = healthRoutes()) {
   const app = express();
   app.disable("x-powered-by");
-  app.use(requestId, requestLog, helmet());
+  app.set("trust proxy", env.TRUST_PROXY);
+  app.use(
+    requestId,
+    requestLog,
+    helmet({
+      strictTransportSecurity: env.NODE_ENV === "production",
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          imgSrc: ["'self'", ...env.IMAGE_ORIGINS],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          upgradeInsecureRequests: env.NODE_ENV === "production" ? [] : null,
+        },
+      },
+    }),
+  );
+  app.use((_req, res, next) => {
+    res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
+  app.use(
+    cors({
+      origin: (origin, done) =>
+        done(null, origin !== undefined && trustedOrigins.has(origin)),
+      credentials: true,
+      methods: ["GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "X-CSRF-Token", "Idempotency-Key"],
+      exposedHeaders: ["X-Request-Id"],
+    }),
+  );
+  app.use(cookieParser());
   app.use(probes);
   app.use(
     API_PREFIX,
     clientErrorRoutes,
     makeRateLimit(PUBLIC_READ_LIMIT),
     express.json({ limit: BODY_LIMIT }),
+    apiRoutes(),
     notFound,
   );
   app.use("/api", notFound);

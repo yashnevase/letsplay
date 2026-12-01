@@ -33,3 +33,22 @@ export async function apiGet<T>(
     throw new ApiError(error instanceof ApiError ? error.status : 0, requestId);
   }
 }
+
+// Account-link POSTs use the same-origin cookie and a bootstrap CSRF header.
+export async function apiPost(
+  path: string,
+  body: unknown,
+  csrfToken: string,
+): Promise<void> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+    body: JSON.stringify(body),
+  });
+  const result = (await response.json()) as ApiEnvelope<unknown>;
+  if (!response.ok || !result.success)
+    throw new ApiError(
+      response.status,
+      response.headers.get("X-Request-Id") ?? undefined,
+    );
+}

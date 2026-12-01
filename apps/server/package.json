@@ -6,14 +6,22 @@
     "@letsplay/shared": "0.1.0",
     "@prisma/client": "6.19.0",
     "argon2": "^0.45.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.6.2",
     "pino": "^9.0.0",
     "ulid": "^3.0.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/express": "^5.0.0"
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/nodemailer": "^8.0.2",
+    "@types/cors": "^2.8.19",
+    "@types/cookie-parser": "^1.4.10"
   }
 }

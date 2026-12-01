@@ -26,6 +26,7 @@ jobs:
     env:
       NODE_ENV: test
       RUN_DATABASE_TESTS: "true"
+      COOKIE_SECURE: "true"
       DATABASE_PROVIDER: ${{ matrix.db }}
       DATABASE_URL: ${{ matrix.db == 'postgresql' && 'postgresql://postgres:postgres@localhost:5432/letsplay_test' || 'file:./ci.db' }}
       JWT_ACCESS_SECRET: ci-only-secret-ci-only-secret-ci-only

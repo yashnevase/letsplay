@@ -29,6 +29,12 @@ const router = createBrowserRouter([
     errorElement: <RouteError />,
     lazy: () => import("../routes/Admin"),
   },
+  ...["/verify-email", "/reset-password"].map((path) => ({
+    path,
+    hydrateFallbackElement,
+    errorElement: <RouteError />,
+    lazy: () => import("../routes/AccountToken"),
+  })),
   {
     path: "*",
     hydrateFallbackElement,

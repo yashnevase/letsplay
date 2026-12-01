@@ -6,10 +6,10 @@ import { AppError } from "../lib/app-error";
 /** Validate a route input and forward only safe issue metadata. */
 export function validate(
   schema: ZodType,
-  source: "body" | "query" = "body",
+  source: "body" | "query" | "params" = "body",
 ): RequestHandler {
   return (req, res, next) => {
-    const result = schema.safeParse(req[source]);
+    const result = schema.safeParse(req[source] ?? {});
     if (!result.success) {
       return next(
         new AppError(
@@ -20,7 +20,8 @@ export function validate(
         ),
       );
     }
-    res.locals.input = result.data;
+    if (source === "params") res.locals.params = result.data;
+    else res.locals.input = result.data;
     next();
   };
 }

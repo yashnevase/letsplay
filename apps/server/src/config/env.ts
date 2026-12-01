@@ -1,4 +1,5 @@
 /** Parse the process environment once before accepting traffic. */
+import { isIP } from "node:net";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadEnvFile } from "node:process";
@@ -6,6 +7,27 @@ import { z } from "zod";
 
 const rootEnv = resolve(__dirname, "../../../../.env");
 if (existsSync(rootEnv)) loadEnvFile(rootEnv);
+
+const exactOrigin = z
+  .url({ protocol: /^https?$/ })
+  .pipe(
+    z
+      .string()
+      .refine(
+        (value) => new URL(value).origin === value,
+        "Expected an exact origin",
+      ),
+  );
+const originList = z
+  .string()
+  .default("")
+  .transform((value) =>
+    value
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(exactOrigin));
 
 const schema = z.object({
   NODE_ENV: z
@@ -18,6 +40,35 @@ const schema = z.object({
     .default("postgresql"),
   DATABASE_URL: z.string().min(1),
   APP_BASE_URL: z.string().url().default("http://localhost:3000"),
+  CORS_ORIGINS: originList,
+  TRUST_PROXY: z
+    .string()
+    .default("")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((ip) => ip.trim())
+        .filter(Boolean),
+    )
+    .refine(
+      (addresses) => addresses.every((ip) => isIP(ip) !== 0),
+      "Expected exact proxy IP addresses",
+    ),
+  IMAGE_ORIGINS: originList.refine((origins) =>
+    origins.every((origin) => origin.startsWith("https://")),
+  ),
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(32)
+    .default("development-only-dev-secret-change-me"),
+  JWT_ACCESS_TTL_MINUTES: z.coerce.number().int().min(1).max(15).default(15),
+  REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(30),
+  COOKIE_SECURE: z.enum(["true", "false"]).optional(),
+  SMTP_HOST: z.string().min(1).default("localhost"),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_USER: z.string().default(""),
+  SMTP_PASS: z.string().default(""),
+  SMTP_FROM: z.string().min(1).default("LetsPlay <no-reply@letsplay.test>"),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
@@ -39,4 +90,22 @@ if (!schemes[parsed.data.DATABASE_PROVIDER].test(parsed.data.DATABASE_URL)) {
   throw new Error("DATABASE_URL does not match DATABASE_PROVIDER");
 }
 
-export const env = parsed.data;
+const config = parsed.data;
+const production = config.NODE_ENV === "production";
+if (
+  production &&
+  (config.JWT_ACCESS_SECRET.includes("change-me") ||
+    new URL(config.APP_BASE_URL).protocol !== "https:")
+)
+  throw new Error(
+    "Production requires a private JWT_ACCESS_SECRET and HTTPS APP_BASE_URL",
+  );
+
+export const env = {
+  ...config,
+  COOKIE_SECURE: production || config.COOKIE_SECURE === "true",
+};
+export const trustedOrigins = new Set([
+  new URL(env.APP_BASE_URL).origin,
+  ...env.CORS_ORIGINS,
+]);

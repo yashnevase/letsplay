@@ -58,10 +58,10 @@ export default [
     [server + "**/*.ts"],
     [prisma, db, repo],
     [
-      server + "**/*.test.ts",
+      server + "**/*.{test,test-support}.ts",
       server + "lib/prisma.ts",
       server + "server.ts",
-      modules + "**/{repository,service}.ts",
+      modules + "**/{repository,service,*-service}.ts",
     ],
   ),
   boundaries([server + "server.ts"], [prisma, repo]),
@@ -71,6 +71,7 @@ export default [
       {
         group: [
           "**/service*",
+          "**/*-service*",
           "**/controller*",
           "**/routes*",
           "**/middleware/**",
@@ -81,7 +82,7 @@ export default [
     ],
   ),
   boundaries(
-    [modules + "**/service.ts"],
+    [modules + "**/{service,*-service}.ts"],
     [
       prisma,
       db,
@@ -97,6 +98,6 @@ export default [
   ),
   boundaries(
     [modules + "**/routes.ts"],
-    [prisma, db, repo, { group: ["**/service*"] }],
+    [prisma, db, repo, { group: ["**/service*", "**/*-service*"] }],
   ),
 ];

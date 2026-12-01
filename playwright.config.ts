@@ -22,6 +22,7 @@ export default defineConfig({
       NODE_ENV: "test",
       PORT: "43173",
       HOST: "127.0.0.1",
+      APP_BASE_URL: "http://127.0.0.1:43173",
       DATABASE_URL:
         process.env.DATABASE_URL ??
         "postgresql://postgres:postgres@localhost:5432/letsplay",
