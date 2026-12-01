@@ -2,7 +2,11 @@
 
 | # | Source (security/qa/architect) | Severity | File:line | Finding | Fix commit | Regression test |
 |---|---|---|---|---|---|---|
-
 | 1 | Security agent, v1 schema phase | High | `scripts/db.mjs`, `apps/server/prisma/seed.ts` | A shared database URL could reach a forced reset or demo seed when production mode was absent. | `b3f3ec4` adds local-target guards to the database tools and seed entry point | `apps/server/prisma/db-safety.test.ts` |
+| 2 | Security agent, auth phase | High | `modules/auth/service.ts`, `session-service.ts` | Verification could activate a password selected by an unverified signup caller. | `663ccd2`. Mailbox owner selects the active password on redemption. Login and refresh require verification. | `apps/server/src/modules/auth/account.test.ts` |
+| 3 | Security agent, auth phase | Medium | `modules/auth/service.ts` | An anonymous reset request could invalidate an outstanding link or expose membership through latency. | `663ccd2`. Coalesce issuance per account, keep existing links valid until use or expiry, and set a minimum response time. | `apps/server/src/modules/auth/account.test.ts` |
+| 4 | Security agent, auth phase | Medium | `apps/server/src/app.ts` | A reverse proxy could collapse rate limits into a shared proxy IP bucket. | `663ccd2`. Allow explicit trusted proxy addresses through `TRUST_PROXY`. | Transport suite exercises the rate limiter with direct connections. |
 
 ## Gaps / accepted risks
+
+The review follow-up confirmed the high-severity fix and found no new high-severity issues. The response-time floor reduces timing leakage. Slow database requests can exceed it.

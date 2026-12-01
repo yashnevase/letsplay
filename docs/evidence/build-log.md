@@ -18,3 +18,9 @@
 - Why this model/effort: -
 - Tests: Prisma validate on three providers. Setup twice and reset on PostgreSQL 18.1 and SQLite. 11 tests passed on each. Typecheck, lint, Knip, build, and Chromium passed.  | Commit: b3f3ec4
 - Outcome: 24 v1 models. Named slot uniqueness and adjacent slots verified on both live databases. MySQL SQL generation passed without a live database. Security review prompted local-only reset and demo-seed guards.
+## 2026-12-01T17:48:47.968Z — Implement account sessions, organizer approvals, and mail outbox
+- Phase: 3  | Agent: lead, security (read-only review, high)  | Skill: backend-architecture, rbac-security, test-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 21 tests on PostgreSQL and 21 on SQLite. Two Chromium scenarios. Typecheck, lint, Knip and build passed.  | Commit: 663ccd2
+- Outcome: Verified account flows and session revocation. Security review found a signup pre-hijacking risk. Verification now requires a mailbox-selected password and unverified users cannot sign in. Follow-up review confirmed the fix. Outbox retries verified with a test transport.
