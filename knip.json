@@ -4,7 +4,13 @@
       "entry": ["scripts/*.mjs", "tests/*.ts"]
     },
     "apps/server": {
-      "entry": ["src/server.ts", "src/lib/{cache,slug}.ts", "src/**/*.test.ts"]
+      "entry": [
+        "src/server.ts",
+        "src/lib/{cache,slug}.ts",
+        "src/**/*.test.ts",
+        "prisma/seed.ts",
+        "prisma/**/*.test.ts"
+      ]
     },
     "packages/scheduler": {
       "entry": ["src/index.ts"]

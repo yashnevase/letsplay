@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        db: [postgresql, sqlite]   # exercise the live connectivity probe on each engine
+        db: [postgresql, sqlite]   # apply the baseline and verify the slot constraint on each engine
     services:
       postgres:
         image: postgres:16
@@ -44,6 +44,12 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:unused
+      - name: Activate and check the SQLite baseline
+        if: matrix.db == 'sqlite'
+        run: |
+          npm run db:switch -- sqlite
+          diff apps/server/prisma/baselines/sqlite/20261201000000_baseline/migration.sql apps/server/prisma/migrations/20261201000000_baseline/migration.sql
+      - run: npm run db:setup
       - run: npm test
       - run: npm run build
       - name: Evidence reminder (features must log evidence)
@@ -82,6 +88,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm run db:setup
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run test:e2e

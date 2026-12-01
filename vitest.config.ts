@@ -3,7 +3,10 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["apps/server/src/**/*.test.ts"],
+    include: [
+      "apps/server/src/**/*.test.ts",
+      "apps/server/prisma/**/*.test.ts",
+    ],
     setupFiles: ["tests/test-env.ts"],
   },
 });

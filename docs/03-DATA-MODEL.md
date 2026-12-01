@@ -1,6 +1,6 @@
 # Data model — spec for `apps/server/prisma/schema.prisma`
 
-Codex turns this into a Prisma schema + baseline migration + seed. Untested here (no network/DB in the kit builder) — first job: `prisma validate`, migrate on SQLite and PostgreSQL, run the invariant tests.
+The v1 schema, migrations, and local demo seed are implemented in `apps/server/prisma/`. The default migration history targets PostgreSQL. The checked SQLite baseline is under `baselines/sqlite/` in that directory. See ADR-0007 for the provider workflow.
 
 ## v1 vs deferred (read first)
 The **v1 baseline migration contains only tables not marked ⏭**. Deferred entities stay in this spec so v1.1 slots in without redesign, but Codex must not create them, seed them, or build UI for them in v1.

@@ -1,4 +1,4 @@
-// Foundation database probe requires a generated client before domain models arrive.
+// One portable v1 model. Baseline SQL is generated from this file for each provider.
 generator client {
   provider = "prisma-client-js"
 }
@@ -6,4 +6,510 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(ulid())
+  email           String    @unique(map: "uq_users_email")
+  passwordHash    String    @map("password_hash")
+  name            String
+  username        String    @unique(map: "uq_users_username")
+  role            String    @default("user")
+  isEmailVerified Boolean   @default(false) @map("is_email_verified")
+  cityId          String?   @map("city_id")
+  avatarUrl       String?   @map("avatar_url")
+  bio             String?
+  tokenVersion    Int       @default(0) @map("token_version")
+  disabledAt      DateTime? @map("disabled_at")
+  deletedAt       DateTime? @map("deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  city                  City?                  @relation(fields: [cityId], references: [id])
+  refreshTokens         RefreshToken[]
+  userTokens            UserToken[]
+  organizerApplications OrganizerApplication[] @relation("Applicant")
+  reviewedApplications  OrganizerApplication[] @relation("Reviewer")
+  organizerLimits       OrganizerLimit?
+  venues                Venue[]
+  bookings              Booking[]
+  payments              Payment[]
+  tournaments           Tournament[]
+  registrations         Registration[]
+  lfgPosts              LfgPost[]
+  lfgRequests           LfgRequest[]
+  achievements          Achievement[]
+  announcements         Announcement[]
+  auditLogs             AuditLog[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(ulid())
+  userId       String    @map("user_id")
+  tokenHash    String    @unique(map: "uq_refresh_tokens_token_hash") @map("token_hash")
+  familyId     String    @map("family_id")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  replacedById String?   @unique(map: "uq_refresh_tokens_replaced_by_id") @map("replaced_by_id")
+  ip           String?
+  userAgent    String?   @map("user_agent")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  user       User          @relation(fields: [userId], references: [id])
+  replacedBy RefreshToken? @relation("RefreshRotation", fields: [replacedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  replaces   RefreshToken? @relation("RefreshRotation")
+
+  @@index([userId], map: "idx_refresh_tokens_user_id")
+  @@index([familyId], map: "idx_refresh_tokens_family_id")
+  @@map("refresh_tokens")
+}
+
+model UserToken {
+  id        String    @id @default(ulid())
+  userId    String    @map("user_id")
+  kind      String
+  tokenHash String    @unique(map: "uq_user_tokens_token_hash") @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("user_tokens")
+}
+
+model OrganizerApplication {
+  id           String   @id @default(ulid())
+  userId       String   @map("user_id")
+  orgName      String   @map("org_name")
+  message      String
+  status       String   @default("pending")
+  reviewedById String?  @map("reviewed_by_id")
+  reviewNote   String?  @map("review_note")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user       User  @relation("Applicant", fields: [userId], references: [id])
+  reviewedBy User? @relation("Reviewer", fields: [reviewedById], references: [id])
+
+  @@map("organizer_applications")
+}
+
+model OrganizerLimit {
+  id                         String   @id @default(ulid())
+  userId                     String   @unique(map: "uq_organizer_limits_user_id") @map("user_id")
+  maxVenuesCount             Int      @map("max_venues_count")
+  maxActiveTournamentsCount  Int      @map("max_active_tournaments_count")
+  maxTeamsPerTournamentCount Int      @map("max_teams_per_tournament_count")
+  createdAt                  DateTime @default(now()) @map("created_at")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("organizer_limits")
+}
+
+model City {
+  id        String   @id @default(ulid())
+  name      String
+  slug      String   @unique(map: "uq_cities_slug")
+  state     String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users    User[]
+  venues   Venue[]
+  lfgPosts LfgPost[]
+
+  @@map("cities")
+}
+
+model Sport {
+  id                   String   @id @default(ulid())
+  name                 String
+  slug                 String   @unique(map: "uq_sports_slug")
+  icon                 String
+  defaultTeamSizeCount Int      @map("default_team_size_count")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  resources   Resource[]
+  tournaments Tournament[]
+  lfgPosts    LfgPost[]
+
+  @@map("sports")
+}
+
+model Venue {
+  id          String    @id @default(ulid())
+  ownerId     String    @map("owner_id")
+  cityId      String    @map("city_id")
+  name        String
+  slug        String    @unique(map: "uq_venues_slug")
+  description String
+  address     String
+  latitude    Float?
+  longitude   Float?
+  status      String    @default("pending")
+  coverUrl    String    @map("cover_url")
+  ratingAvg   Float     @default(0) @map("rating_avg")
+  ratingCount Int       @default(0) @map("rating_count")
+  amenities   Json
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  owner       User         @relation(fields: [ownerId], references: [id])
+  city        City         @relation(fields: [cityId], references: [id])
+  resources   Resource[]
+  tournaments Tournament[]
+  lfgPosts    LfgPost[]
+
+  @@index([cityId, status, ratingAvg], map: "idx_venues_city_id_status_rating_avg")
+  @@map("venues")
+}
+
+model Resource {
+  id                  String   @id @default(ulid())
+  venueId             String   @map("venue_id")
+  sportId             String   @map("sport_id")
+  name                String
+  slug                String
+  slotMinutes         Int      @map("slot_minutes")
+  opensAtMinutes      Int      @map("opens_at_minutes")
+  closesAtMinutes     Int      @map("closes_at_minutes")
+  basePricePaise      Int      @map("base_price_paise")
+  peakPricePaise      Int?     @map("peak_price_paise")
+  peakStartsAtMinutes Int?     @map("peak_starts_at_minutes")
+  peakEndsAtMinutes   Int?     @map("peak_ends_at_minutes")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  venue    Venue     @relation(fields: [venueId], references: [id])
+  sport    Sport     @relation(fields: [sportId], references: [id])
+  bookings Booking[]
+  matches  Match[]
+
+  @@unique([venueId, slug], map: "uq_resources_venue_id_slug")
+  @@index([venueId, sportId], map: "idx_resources_venue_id_sport_id")
+  @@map("resources")
+}
+
+model Booking {
+  id             String    @id @default(ulid())
+  code           String    @unique(map: "uq_bookings_code")
+  userId         String    @map("user_id")
+  resourceId     String    @map("resource_id")
+  kind           String
+  status         String
+  startsAt       DateTime  @map("starts_at")
+  endsAt         DateTime  @map("ends_at")
+  holdExpiresAt  DateTime? @map("hold_expires_at")
+  amountPaise    Int       @map("amount_paise")
+  idempotencyKey String?   @map("idempotency_key")
+  cancelledAt    DateTime? @map("cancelled_at")
+  matchId        String?   @map("match_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user        User          @relation(fields: [userId], references: [id])
+  resource    Resource      @relation(fields: [resourceId], references: [id])
+  match       Match?        @relation("MatchForBooking", fields: [matchId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  bookedMatch Match?        @relation("BookingForMatch")
+  slots       BookingSlot[]
+  payments    Payment[]
+
+  @@unique([userId, idempotencyKey], map: "uq_bookings_user_id_idempotency_key")
+  // The composite foreign key prevents a slot claiming a resource other than its parent booking's.
+  @@unique([id, resourceId], map: "uq_bookings_id_resource_id")
+  @@index([matchId], map: "idx_bookings_match_id")
+  @@index([userId, startsAt], map: "idx_bookings_user_id_starts_at")
+  @@index([resourceId, startsAt], map: "idx_bookings_resource_id_starts_at")
+  @@index([status, holdExpiresAt], map: "idx_bookings_status_hold_expires_at")
+  @@map("bookings")
+}
+
+model BookingSlot {
+  id         String   @id @default(ulid())
+  bookingId  String   @map("booking_id")
+  resourceId String   @map("resource_id")
+  slotStart  DateTime @map("slot_start")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId, resourceId], references: [id, resourceId])
+
+  // Every occupancy path reserves these same resource and slot coordinates.
+  @@unique([resourceId, slotStart], map: "uq_booking_slots_resource_id_slot_start")
+  @@index([bookingId], map: "idx_booking_slots_booking_id")
+  @@map("booking_slots")
+}
+
+model Payment {
+  id                String   @id @default(ulid())
+  bookingId         String?  @map("booking_id")
+  registrationId    String?  @map("registration_id")
+  userId            String   @map("user_id")
+  provider          String
+  providerOrderId   String   @unique(map: "uq_payments_provider_order_id") @map("provider_order_id")
+  providerPaymentId String?  @map("provider_payment_id")
+  amountPaise       Int      @map("amount_paise")
+  currency          String
+  status            String
+  failureReason     String?  @map("failure_reason")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  booking      Booking?      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  user         User          @relation(fields: [userId], references: [id])
+  refunds      Refund[]
+
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id          String    @id @default(ulid())
+  provider    String
+  eventId     String    @unique(map: "uq_payment_events_event_id") @map("event_id")
+  type        String
+  payload     Json
+  processedAt DateTime? @map("processed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("payment_events")
+}
+
+model Refund {
+  id               String   @id @default(ulid())
+  paymentId        String   @unique(map: "uq_refunds_payment_id") @map("payment_id")
+  amountPaise      Int      @map("amount_paise")
+  status           String
+  reason           String
+  providerRefundId String?  @map("provider_refund_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@map("refunds")
+}
+
+model Tournament {
+  id              String    @id @default(ulid())
+  ownerId         String    @map("owner_id")
+  sportId         String    @map("sport_id")
+  venueId         String?   @map("venue_id")
+  name            String
+  slug            String    @unique(map: "uq_tournaments_slug")
+  format          String
+  status          String    @default("draft")
+  isPrivate       Boolean   @default(false) @map("is_private")
+  entryFeePaise   Int       @map("entry_fee_paise")
+  maxTeamsCount   Int       @map("max_teams_count")
+  registeredCount Int       @default(0) @map("registered_count")
+  startsOn        DateTime  @map("starts_on")
+  endsOn          DateTime  @map("ends_on")
+  rules           String
+  coverUrl        String    @map("cover_url")
+  matchMinutes    Int       @map("match_minutes")
+  restMinutes     Int       @map("rest_minutes")
+  deletedAt       DateTime? @map("deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  owner         User           @relation(fields: [ownerId], references: [id])
+  sport         Sport          @relation(fields: [sportId], references: [id])
+  venue         Venue?         @relation(fields: [venueId], references: [id])
+  registrations Registration[]
+  matches       Match[]
+  achievements  Achievement[]
+
+  @@index([status, startsOn], map: "idx_tournaments_status_starts_on")
+  @@map("tournaments")
+}
+
+model Registration {
+  id           String    @id @default(ulid())
+  tournamentId String    @map("tournament_id")
+  userId       String    @map("user_id")
+  teamName     String    @map("team_name")
+  status       String
+  expiresAt    DateTime? @map("expires_at")
+  unavailable  Json
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  tournament  Tournament @relation(fields: [tournamentId], references: [id])
+  user        User       @relation(fields: [userId], references: [id])
+  homeMatches Match[]    @relation("HomeRegistration")
+  awayMatches Match[]    @relation("AwayRegistration")
+  payments    Payment[]
+
+  @@unique([tournamentId, teamName], map: "uq_registrations_tournament_id_team_name")
+  @@index([tournamentId, status], map: "idx_registrations_tournament_id_status")
+  @@index([status, expiresAt], map: "idx_registrations_status_expires_at")
+  @@map("registrations")
+}
+
+model Match {
+  id                 String   @id @default(ulid())
+  tournamentId       String   @map("tournament_id")
+  round              Int
+  homeRegistrationId String   @map("home_registration_id")
+  awayRegistrationId String   @map("away_registration_id")
+  resourceId         String   @map("resource_id")
+  startsAt           DateTime @map("starts_at")
+  endsAt             DateTime @map("ends_at")
+  status             String
+  isPinned           Boolean  @default(false) @map("is_pinned")
+  homeScore          Int?     @map("home_score")
+  awayScore          Int?     @map("away_score")
+  bookingId          String?  @unique(map: "uq_matches_booking_id") @map("booking_id")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  tournament       Tournament   @relation(fields: [tournamentId], references: [id])
+  homeRegistration Registration @relation("HomeRegistration", fields: [homeRegistrationId], references: [id])
+  awayRegistration Registration @relation("AwayRegistration", fields: [awayRegistrationId], references: [id])
+  resource         Resource     @relation(fields: [resourceId], references: [id])
+  // A repaired match can keep the history of previous reservations.
+  booking          Booking?     @relation("BookingForMatch", fields: [bookingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  bookingHistory   Booking[]    @relation("MatchForBooking")
+
+  @@index([tournamentId, round], map: "idx_matches_tournament_id_round")
+  @@index([resourceId, startsAt], map: "idx_matches_resource_id_starts_at")
+  @@map("matches")
+}
+
+model LfgPost {
+  id               String   @id @default(ulid())
+  authorId         String   @map("author_id")
+  sportId          String   @map("sport_id")
+  cityId           String   @map("city_id")
+  venueId          String?  @map("venue_id")
+  startsAt         DateTime @map("starts_at")
+  spotsTotalCount  Int      @map("spots_total_count")
+  spotsFilledCount Int      @default(0) @map("spots_filled_count")
+  note             String
+  status           String   @default("open")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  author   User         @relation(fields: [authorId], references: [id])
+  sport    Sport        @relation(fields: [sportId], references: [id])
+  city     City         @relation(fields: [cityId], references: [id])
+  venue    Venue?       @relation(fields: [venueId], references: [id])
+  requests LfgRequest[]
+
+  @@index([sportId, cityId, startsAt, status], map: "idx_lfg_posts_sport_id_city_id_starts_at_status")
+  @@map("lfg_posts")
+}
+
+model LfgRequest {
+  id        String   @id @default(ulid())
+  postId    String   @map("post_id")
+  userId    String   @map("user_id")
+  status    String   @default("pending")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  post LfgPost @relation(fields: [postId], references: [id])
+  user User    @relation(fields: [userId], references: [id])
+
+  @@unique([postId, userId], map: "uq_lfg_requests_post_id_user_id")
+  @@map("lfg_requests")
+}
+
+model Achievement {
+  id           String   @id @default(ulid())
+  userId       String   @map("user_id")
+  kind         String
+  tournamentId String?  @map("tournament_id")
+  awardedAt    DateTime @map("awarded_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id])
+  tournament Tournament? @relation(fields: [tournamentId], references: [id])
+
+  @@unique([userId, kind, tournamentId], map: "uq_achievements_user_id_kind_tournament_id")
+  @@map("achievements")
+}
+
+model Announcement {
+  id          String    @id @default(ulid())
+  scope       String
+  targetId    String?   @map("target_id")
+  title       String
+  body        String
+  isPinned    Boolean   @default(false) @map("is_pinned")
+  startsAt    DateTime  @map("starts_at")
+  endsAt      DateTime? @map("ends_at")
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  createdBy User @relation(fields: [createdById], references: [id])
+
+  @@index([scope, isPinned, startsAt], map: "idx_announcements_scope_is_pinned_starts_at")
+  @@map("announcements")
+}
+
+model Banner {
+  id        String    @id @default(ulid())
+  title     String
+  imageUrl  String    @map("image_url")
+  linkUrl   String    @map("link_url")
+  sortOrder Int       @map("sort_order")
+  isActive  Boolean   @default(true) @map("is_active")
+  startsAt  DateTime? @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("banners")
+}
+
+model EmailOutbox {
+  id             String    @id @default(ulid())
+  to             String
+  template       String
+  payload        Json
+  status         String    @default("pending")
+  attemptsCount  Int       @default(0) @map("attempts_count")
+  nextAttemptAt  DateTime  @default(now()) @map("next_attempt_at")
+  claimExpiresAt DateTime? @map("claim_expires_at")
+  claimToken     String?   @map("claim_token")
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, nextAttemptAt], map: "idx_email_outbox_status_next_attempt_at")
+  @@map("email_outbox")
+}
+
+model AuditLog {
+  id         String   @id @default(ulid())
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  meta       Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([createdAt], map: "idx_audit_logs_created_at")
+  @@index([entityType, entityId], map: "idx_audit_logs_entity_type_entity_id")
+  @@map("audit_logs")
 }

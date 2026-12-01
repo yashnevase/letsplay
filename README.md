@@ -1,12 +1,12 @@
 # LetsPlay
 
-LetsPlay is a sports booking and tournament platform. The foundation phase ships the web shell, API infrastructure, and database connectivity probes.
+LetsPlay is a sports booking and tournament platform. The current build includes the web shell, API infrastructure, v1 database schema, and local demo data.
 
 ## Run locally
 
 1. Install Node 22 and run `npm ci`.
 2. Copy `.env.example` to `.env`.
-3. Start PostgreSQL and Mailpit with `docker compose up -d`.
+3. Start PostgreSQL and Mailpit with `docker compose up -d`, then run `npm run db:setup`.
 4. Run `npm run dev`. The web app listens on port 5173 and proxies API requests to port 3000. Mailpit's inbox is on port 8025.
 
 The API writes structured logs to stdout. Dev also mirrors them to `logs/dev.log`, retaining one rotated file. Use the `X-Request-Id` response header to find a request in the logs.
@@ -15,6 +15,18 @@ The API writes structured logs to stdout. Dev also mirrors them to `logs/dev.log
 
 Run `npm run typecheck`, `npm run lint`, `npm run check:unused`, `npm test`, and `npm run build`. For the browser smoke test, run `npx playwright install chromium` and `npm run test:e2e` after the build. CI runs an extra database connectivity test with PostgreSQL and SQLite.
 
-`npm start` serves the built SPA and API from one process. `/healthz` reports version, uptime, and database connectivity. `/readyz` returns 503 when the database is unavailable. `npm run db:studio` opens Prisma Studio against the default PostgreSQL schema. Run `npm run generate` after changing the database provider. Setup, reset, and schema switching are stubs until the baseline migration. The booking race script requires the booking API.
+`npm start` serves the built SPA and API from one process. `/healthz` reports version, uptime, and database connectivity. `/readyz` returns 503 when the database is unavailable. The booking race script requires the booking API.
+
+## Set up a database
+
+With the repository's default PostgreSQL configuration, copy `.env.example` to `.env`, start the database, and run `npm run db:setup` before `npm run dev`. Setup applies the active migrations and seeds demo data locally. Run `npm run db:studio` to inspect the active database. `npm run db:reset` wipes and reseeds the configured local database when `NODE_ENV` is explicitly `development` or `test`.
+
+For an empty SQLite demo database, run `npm run db:switch -- sqlite`, set `DATABASE_PROVIDER=sqlite` and `DATABASE_URL=file:./dev.db` in `.env`, then run `npm run db:setup`. The file path is relative to `apps/server/prisma`. Before production, switch back with `npm run db:switch -- postgresql` and update both env values. The switch also accepts `mysql`. It regenerates the baseline and client without connecting to or copying any data. PostgreSQL and SQLite are integration-tested. MySQL validation and SQL generation have passed.
+
+Deploy with the migration history for the chosen engine. `NODE_ENV=production` makes `db:setup` migrate only. To run migrations on a remote development database, set `SEED_DEMO=false`. Once a database holds live data, a provider change requires a planned data migration.
+
+### Local demo accounts
+
+Use `super@letsplay.test`, `admin@letsplay.test`, `meera@letsplay.test`, `kabir@letsplay.test`, `aarav@letsplay.test`, `isha@letsplay.test`, or `dev@letsplay.test` with password `LetsPlayDemo!2026`. These fixtures share a local placeholder court illustration.
 
 See the [documentation index](docs/INDEX.md) for the product scope and engineering workflow.

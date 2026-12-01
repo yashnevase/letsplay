@@ -105,7 +105,7 @@ Reserve organizer quota with a portable atomic conditional write to a per-organi
 
 ## 9. Database portability (SQLite ↔ MySQL ↔ PostgreSQL)
 Rules that keep the switch cheap (ADR-0007):
-1. Prisma is the only DB client; `DATABASE_PROVIDER` + `DATABASE_URL` pick the engine; `npm run db:switch` rewrites the provider in `schema.prisma` and regenerates the baseline migration (pre-production only).
+1. Prisma is the only DB client. Before production, `npm run db:switch -- <provider>` rewrites the provider in `schema.prisma`, regenerates the single baseline, and rebuilds the client. Set `DATABASE_PROVIDER` and `DATABASE_URL` to match the active schema. Switching the schema and client leaves existing data in place.
 2. No raw SQL outside `apps/server/prisma/raw/` (one file per engine if ever needed). No Postgres-only features in app code (no exclusion constraints, `tstzrange`, `jsonb` operators, `FOR UPDATE`, `ILIKE`).
 3. No native enums: statuses are `String` columns validated by shared Zod enums (+ CHECK constraint where the engine allows).
 4. Concurrency primitives that exist everywhere: **unique constraints** and **atomic conditional updates** (`updateMany where … counter < max`).

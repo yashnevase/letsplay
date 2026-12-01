@@ -1,5 +1,9 @@
 /** Exercise the production SPA through the same server used for deployment. */
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
 import { defineConfig, devices } from "@playwright/test";
+
+if (existsSync(".env")) loadEnvFile(".env");
 
 export default defineConfig({
   testDir: "./tests/e2e",

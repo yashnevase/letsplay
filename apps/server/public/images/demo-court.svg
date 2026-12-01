@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Illustration of an outdoor sports court">
+  <rect width="960" height="540" fill="#102f26"/>
+  <path fill="#17654a" d="M0 72h960v396H0z"/>
+  <path fill="#267858" d="M0 72h120v396H0zm240 0h120v396H240zm240 0h120v396H480zm240 0h120v396H720z"/>
+  <g fill="none" stroke="#e7f3e8" stroke-width="5">
+    <rect x="68" y="104" width="824" height="332" rx="3"/>
+    <path d="M480 104v332M68 184h150v172H68m824-172H742v172h150M68 226h65v88H68m824-88h-65v88h65"/>
+    <circle cx="480" cy="270" r="62"/>
+  </g>
+  <circle cx="480" cy="270" r="5" fill="#e7f3e8"/>
+</svg>
