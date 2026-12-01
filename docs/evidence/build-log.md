@@ -12,3 +12,9 @@
 - Why this model/effort: -
 - Tests: Typecheck, lint, Knip, build, 6 SQLite/HTTP tests, 1 Chromium smoke test, and dev proxy/log correlation passed  | Commit: 39b8da4
 - Outcome: Foundation scaffold complete. CI includes PostgreSQL and SQLite. Local Docker unavailable. Schema commands are stubs. npm audit flags Prisma CLI and Vitest tooling.
+## 2026-12-01T11:20:01.010Z — Build and verify the portable v1 database baseline
+- Phase: 2  | Agent: architect (schema, high), security (review, high), lead  | Skill: backend-architecture, system-design-review, booking-concurrency, release-engineering, test-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: Prisma validate on three providers. Setup twice and reset on PostgreSQL 18.1 and SQLite. 11 tests passed on each. Typecheck, lint, Knip, build, and Chromium passed.  | Commit: b3f3ec4
+- Outcome: 24 v1 models. Named slot uniqueness and adjacent slots verified on both live databases. MySQL SQL generation passed without a live database. Security review prompted local-only reset and demo-seed guards.
