@@ -81,7 +81,7 @@ export function Component() {
               onChange={(event) => setDate(event.target.value)}
             />
           </label>
-          <SlotResults date={date} grid={grid} />
+          <SlotResults date={date} grid={grid} resourceId={resource.data.id} />
         </>
       )}
     </main>
@@ -91,8 +91,10 @@ export function Component() {
 function SlotResults({
   date,
   grid,
+  resourceId,
 }: {
   date: string;
+  resourceId: string;
   grid: UseQueryResult<Grid>;
 }) {
   return (
@@ -119,6 +121,21 @@ function SlotResults({
               <span className="capitalize">{slot.status}</span>
               {slot.secondsLeft === undefined ? "" : ` (${slot.secondsLeft}s)`}
             </p>
+            {slot.status === "available" && (
+              <a
+                className="inline-flex min-h-11 items-center underline"
+                href={
+                  "/checkout?" +
+                  new URLSearchParams({
+                    resourceId,
+                    startsAt: slot.startsAt,
+                    endsAt: slot.endsAt,
+                  })
+                }
+              >
+                Book this slot
+              </a>
+            )}
           </li>
         ))}
       </ul>

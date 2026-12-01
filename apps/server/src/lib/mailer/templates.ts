@@ -7,6 +7,15 @@ const nonce = z.object({ nonce: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 const organizer = z.object({ approved: z.boolean() });
 
 export function renderMail(template: string, payload: unknown) {
+  if (template === "booking_confirmation") {
+    const { code } = z
+      .object({ code: z.string().min(1).max(100) })
+      .parse(payload);
+    return {
+      subject: "LetsPlay booking confirmed",
+      text: `Your booking is confirmed. Confirmation code: ${code}. TEST MODE — no real money.`,
+    };
+  }
   if (template === "organizer_decision") {
     const result = organizer.parse(payload).approved ? "approved" : "rejected";
     return {

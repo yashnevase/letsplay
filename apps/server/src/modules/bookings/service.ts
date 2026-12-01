@@ -11,6 +11,7 @@ import { requireOwned } from "../../lib/ownership";
 import { createHold } from "./hold-service";
 import { bookingRepository } from "./repository";
 import type { HoldInput } from "./schema";
+import { processCancellationRefunds } from "../payments/refund-service";
 import { bookingTransaction } from "./transaction-service";
 
 const read = bookingRepository();
@@ -36,8 +37,8 @@ export function createBookingService(clock = () => new Date()) {
         throw lostHold();
       }),
     /** Release the caller's slots atomically, preserving an auditable cancelled record. */
-    cancel: (id: string, userId: string) =>
-      bookingTransaction(async (repo) => {
+    async cancel(id: string, userId: string) {
+      const outcome = await bookingTransaction(async (repo) => {
         await repo.lockActive(id, userId);
         const now = clock();
         const result = await repo.cancel(
@@ -48,8 +49,13 @@ export function createBookingService(clock = () => new Date()) {
         );
         const booking = requireOwned(await repo.byId(id), userId);
         if (booking.kind !== PLAYER_BOOKING) throw missing();
-        if (result.count) await repo.release(id);
-        if (booking.status === BOOKING_STATUS.cancelled) return booking;
+        if (result.count) {
+          await repo.release(id);
+          const refunds = await repo.queueCancellationRefunds(id);
+          return { booking, refunds };
+        }
+        if (booking.status === BOOKING_STATUS.cancelled)
+          return { booking, refunds: [] };
         if (
           booking.status === BOOKING_STATUS.expired ||
           (booking.status === BOOKING_STATUS.held &&
@@ -62,7 +68,12 @@ export function createBookingService(clock = () => new Date()) {
           409,
           "Cancellation cutoff has passed",
         );
-      }),
+      });
+      await processCancellationRefunds(
+        outcome.refunds.map((refund) => refund.id),
+      );
+      return outcome.booking;
+    },
     /** Discover a bounded batch, then expire only rows still eligible when the write runs. */
     async sweep() {
       const now = clock();

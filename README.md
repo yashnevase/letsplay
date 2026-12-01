@@ -17,6 +17,10 @@ Fetch `GET /api/v1/auth/csrf` before a browser write. Send the returned token in
 
 Set `APP_BASE_URL` to the public web origin. Production requires HTTPS and a private `JWT_ACCESS_SECRET`. If a reverse proxy fronts the API, list its exact addresses in `TRUST_PROXY` so rate limits can distinguish client IPs.
 
+## Test checkout
+
+Choose a future slot on a court page and sign in. Checkout can simulate a success or failure without payment details. The confirmation code appears on success, and the email is queued for Mailpit in development. A payment after expiry is automatically test-refunded. The only shipped provider is `mock`. Set a private `PAYMENT_WEBHOOK_SECRET` of at least 32 characters for production.
+
 ## Verify the foundation
 
 Run `npm run typecheck`, `npm run lint`, `npm run check:unused`, `npm test`, and `npm run build`. For the browser smoke test, run `npx playwright install chromium` and `npm run test:e2e` after the build. CI runs an extra database connectivity test with PostgreSQL and SQLite.

@@ -4,6 +4,9 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { env, trustedOrigins } from "./config/env";
 import { seoRoutes, spaPage } from "./seo/routes";
+import { configuredPaymentProvider } from "./lib/payments/configured";
+import type { PaymentProvider } from "./lib/payments/provider";
+import { paymentRoutes } from "./modules/payments/routes";
 import { apiRoutes } from "./modules";
 import express from "express";
 import helmet from "helmet";
@@ -19,7 +22,10 @@ import { healthRoutes } from "./modules/health/routes";
 const publicDir = resolve(__dirname, "../public");
 
 /** Create an independently testable Express application. */
-export function createApp(probes = healthRoutes()) {
+export function createApp(
+  probes = healthRoutes(),
+  provider: PaymentProvider | null = configuredPaymentProvider,
+) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", env.TRUST_PROXY);
@@ -59,6 +65,7 @@ export function createApp(probes = healthRoutes()) {
     API_PREFIX,
     clientErrorRoutes,
     makeRateLimit(PUBLIC_READ_LIMIT),
+    paymentRoutes(provider),
     express.json({ limit: BODY_LIMIT }),
     apiRoutes(),
     notFound,

@@ -43,20 +43,26 @@ export async function apiGet<T>(
 }
 
 // Account-link POSTs use the same-origin cookie and a bootstrap CSRF header.
-export async function apiPost(
+export async function apiPost<T = void>(
   path: string,
   body: unknown,
   csrfToken: string,
-): Promise<void> {
+  idempotencyKey?: string,
+): Promise<T> {
   const response = await fetch(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-Token": csrfToken,
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+    },
     body: JSON.stringify(body),
   });
-  const result = (await response.json()) as ApiEnvelope<unknown>;
+  const result = (await response.json()) as ApiEnvelope<T>;
   if (!response.ok || !result.success)
     throw new ApiError(
       response.status,
       response.headers.get("X-Request-Id") ?? undefined,
     );
+  return result.data;
 }

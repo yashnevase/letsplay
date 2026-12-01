@@ -1,4 +1,5 @@
 /** Own the socket and close database connections after in-flight requests drain. */
+import { startPaymentRefunds } from "./jobs/payment-refunds";
 import { startHoldSweeper } from "./jobs/hold-sweeper";
 import { startEmailOutbox } from "./jobs/email-outbox";
 import { createServer } from "node:http";
@@ -11,6 +12,7 @@ import { prisma } from "./lib/prisma";
 const server = createServer(createApp());
 const stopEmailOutbox = startEmailOutbox();
 const stopHoldSweeper = startHoldSweeper();
+const stopPaymentRefunds = startPaymentRefunds();
 server.on("listening", () =>
   logger.info({ port: env.PORT }, "server listening"),
 );
@@ -34,7 +36,11 @@ function shutdown(signal: string) {
   ).unref();
   server.close(async (error) => {
     try {
-      await Promise.all([stopEmailOutbox(), stopHoldSweeper()]);
+      await Promise.all([
+        stopEmailOutbox(),
+        stopHoldSweeper(),
+        stopPaymentRefunds(),
+      ]);
       await prisma.$disconnect();
       if (error) process.exitCode = 1;
     } catch (cause) {

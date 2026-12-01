@@ -1,4 +1,6 @@
 /** Keep conditional writes and the database slot constraint in one persistence boundary. */
+import { confirmHeld } from "../../lib/booking-occupancy";
+import { queueCancellationRefunds } from "../../lib/refund-persistence";
 import { Prisma } from "@prisma/client";
 import { BOOKING_STATUS, PLAYER_BOOKING } from "../../constants/booking";
 import { prisma } from "../../lib/prisma";
@@ -84,16 +86,8 @@ export function bookingRepository(db: Prisma.TransactionClient = prisma) {
         },
         data: { amountPaise: { increment: 0 } },
       }),
-    confirm: (id: string, now: Date) =>
-      db.booking.updateMany({
-        where: {
-          id,
-          status: BOOKING_STATUS.held,
-          holdExpiresAt: { gt: now },
-          startsAt: { gt: now },
-        },
-        data: { status: BOOKING_STATUS.confirmed },
-      }),
+    confirm: (id: string, now: Date) => confirmHeld(db, id, now),
+    queueCancellationRefunds: (id: string) => queueCancellationRefunds(db, id),
     cancel: (id: string, userId: string, now: Date, cutoff: Date) =>
       db.booking.updateMany({
         where: {

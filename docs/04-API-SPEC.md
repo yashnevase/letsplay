@@ -38,11 +38,11 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | POST | /bookings/hold | U | `{resourceId,startsAt,endsAt}` + `Idempotency-Key` → 201 held, 200 for a matching replay, or 409 `SLOT_TAKEN` with up to three `details.alternatives`. Reusing a key for a different hold returns 409 `CONFLICT`. |
 | GET | /bookings/mine | U | |
 | GET | /bookings/:code | U (owner) | ticket data incl. QR payload |
-| POST | /bookings/:id/cancel | U (owner) | at least `CANCEL_CUTOFF_HOURS` before start; releases slot rows. Test refund integration belongs to the payment flow. |
-| POST | /payments/order | U | `{purpose:'booking'|'registration', refId}` → `{orderId, amountPaise, provider}`; amount from DB only |
+| POST | /bookings/:id/cancel | U (owner) | at least `CANCEL_CUTOFF_HOURS` before start; releases slot rows and queues a test refund for a paid booking. |
+| POST | /payments/order | U | `{purpose:'booking'\|'registration', refId}` with `Idempotency-Key` → `{orderId, amountPaise, provider, status}`. Amount comes from the saved payable. |
 | POST | /payments/verify | U | `{orderId,paymentId,signature}`; idempotent |
-| POST | /payments/webhook | provider | raw body + HMAC; dedupe by event id |
-| POST | /payments/mock/simulate | U | TEST MODE only (404 when provider ≠ mock) |
+| POST | /payments/webhook | provider | raw JSON body with hex HMAC-SHA256 in `X-Payment-Signature`. Dedupe by event id. |
+| POST | /payments/mock/simulate | U | `{orderId,outcome:"success"\|"failure"}`. TEST MODE only. Returns 404 when provider differs from mock. |
 
 ## Organizer console (O = own scope, A/S = any)
 | POST/PATCH | /manage/venues, /manage/venues/:id | O | starts `pending`; limit check |

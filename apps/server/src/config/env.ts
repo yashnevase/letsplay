@@ -80,6 +80,13 @@ const schema = z.object({
     .max(168)
     .default(DEFAULT_CANCEL_CUTOFF_HOURS),
   COOKIE_SECURE: z.enum(["true", "false"]).optional(),
+  PAYMENT_PROVIDER: z
+    .enum(["mock", "razorpay_test", "razorpay_live"])
+    .default("mock"),
+  PAYMENT_WEBHOOK_SECRET: z
+    .string()
+    .min(1)
+    .default("development-only-payment-secret-change-me"),
   SMTP_HOST: z.string().min(1).default("localhost"),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
   SMTP_USER: z.string().default(""),
@@ -115,6 +122,16 @@ if (
 )
   throw new Error(
     "Production requires a private JWT_ACCESS_SECRET and HTTPS APP_BASE_URL",
+  );
+
+if (
+  production &&
+  config.PAYMENT_PROVIDER === "mock" &&
+  (config.PAYMENT_WEBHOOK_SECRET.length < 32 ||
+    config.PAYMENT_WEBHOOK_SECRET.includes("change-me"))
+)
+  throw new Error(
+    "Production mock payments require a private PAYMENT_WEBHOOK_SECRET of at least 32 characters",
   );
 
 export const env = {

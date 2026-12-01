@@ -38,7 +38,8 @@ it.each([
       env: {
         ...process.env,
         NODE_ENV: mode,
-        APP_BASE_URL: "https://test.example",
+        PAYMENT_WEBHOOK_SECRET: "test-payment-secret-for-production-guard",
+      APP_BASE_URL: "https://test.example",
         JWT_ACCESS_SECRET: "test-value-for-production-guard-check-long",
         DATABASE_PROVIDER: provider,
         DATABASE_URL: target,
