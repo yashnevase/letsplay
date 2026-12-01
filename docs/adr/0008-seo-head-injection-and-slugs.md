@@ -17,4 +17,4 @@ V1 uses stable, immutable public slugs and server-injected metadata. Editable sl
 Good crawlability and social previews cheaply. Debt: content below the fold is client-rendered. Revisit if organic traffic becomes a goal.
 
 ## Verification
-Curl a public URL → head tags present; Lighthouse SEO ≥ 90.
+Chromium verified route-specific titles and Open Graph metadata on a guest venue journey. It also verified the sitemap index, exclusion of pending venues, and noindex on admin, account, and checkout routes. The head renderer test checks escaping in HTML and JSON-LD.

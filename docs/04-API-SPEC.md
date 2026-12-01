@@ -23,15 +23,16 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 ## Discovery (public, cached, ETag)
 | GET | /home | G | fixed v1 rails (banners, tonight, trending, tournaments, open games) |
 | GET | /cities, /sports | G | |
-| GET | /venues?city&sport&q&sort&cursor | G | approved only |
+| GET | /venues?city&sport&q&sort&cursor | G | approved venues in active cities; sort is `rating` or `newest`; search rejects SQL wildcard and escape characters |
 | GET | /venues/:citySlug/:venueSlug | G | venue + resources |
-| GET | /resources/:id/slots?date= | G | grid: `available / held(secondsLeft) / booked / past`, price, `slotMinutes`; ≤3 s cache |
+| GET | /venues/:citySlug/:venueSlug/:resourceSlug | G | active resource by its immutable slug |
+| GET | /resources/:id/slots?date= | G | grid: `available / held(secondsLeft) / booked / past`, integer `pricePaise`, `slotMinutes`, UTC timestamps; date is an Asia/Kolkata calendar day; ≤3 s server cache |
 | GET | /tournaments?sport&status&city&cursor | G | public only |
 | GET | /tournaments/:slug | G | teams, schedule, standings |
 | GET | /lfg?sport&city&from | G | open posts |
 | GET | /announcements | G | pinned + active |
 | GET | /players/:username | G | public profile + achievements |
-| GET | /seo/sitemap.xml, /robots.txt | G | served at root paths |
+| GET | /sitemap.xml, /robots.txt | G | served at root paths |
 
 ## Booking & payment
 | POST | /bookings/hold | U | `{resourceId,startsAt,endsAt}` + `Idempotency-Key` → 201 held / 409 `SLOT_TAKEN` + `alternatives[]` |

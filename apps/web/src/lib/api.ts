@@ -12,10 +12,10 @@ export class ApiError extends Error {
 }
 
 /** Fetch a same-origin JSON resource through the shared envelope. */
-export async function apiGet<T>(
+export async function apiGetPage<T>(
   path: string,
   signal?: AbortSignal,
-): Promise<T> {
+): Promise<Extract<ApiEnvelope<T>, { success: true }>> {
   let requestId: string | undefined;
   try {
     const response = await fetch(path, {
@@ -26,12 +26,20 @@ export async function apiGet<T>(
     const result = (await response.json()) as ApiEnvelope<T>;
     if (!response.ok || !result.success)
       throw new ApiError(response.status, requestId);
-    return result.data;
+    return result;
   } catch (error) {
     if (signal?.aborted) throw error;
     reportError("api", error, requestId);
     throw new ApiError(error instanceof ApiError ? error.status : 0, requestId);
   }
+}
+
+/** Return the payload for routes that do not use pagination. */
+export async function apiGet<T>(
+  path: string,
+  signal?: AbortSignal,
+): Promise<T> {
+  return (await apiGetPage<T>(path, signal)).data;
 }
 
 // Account-link POSTs use the same-origin cookie and a bootstrap CSRF header.

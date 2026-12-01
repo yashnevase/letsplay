@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { env, trustedOrigins } from "./config/env";
+import { seoRoutes, spaPage } from "./seo/routes";
 import { apiRoutes } from "./modules";
 import express from "express";
 import helmet from "helmet";
@@ -63,15 +64,12 @@ export function createApp(probes = healthRoutes()) {
     notFound,
   );
   app.use("/api", notFound);
-  app.use(express.static(publicDir));
-  app.get("/{*path}", (req, res, next) => {
-    if (!req.accepts("html") || /\.[^/]+$/.test(req.path)) return next();
-    res.sendFile("index.html", { root: publicDir }, (error) => {
-      if (!error) return;
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return next();
-      next(error);
-    });
-  });
+  const seoReads = makeRateLimit(PUBLIC_READ_LIMIT);
+  app.use(["/robots.txt", "/sitemap.xml", "/sitemaps"], seoReads);
+  app.use(seoRoutes);
+  app.get("/index.html", (_req, res) => res.redirect(301, "/"));
+  app.use(express.static(publicDir, { index: false }));
+  app.get("/{*path}", seoReads, spaPage(publicDir));
   app.use(notFound, errorHandler);
   return app;
 }

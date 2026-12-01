@@ -12,6 +12,12 @@ export function Component() {
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
       <h1 className="text-4xl font-semibold text-[var(--accent)]">LetsPlay</h1>
+      <a
+        href="/venues"
+        className="mt-4 inline-flex min-h-11 items-center underline"
+      >
+        Explore venues
+      </a>
       {probe.isPending ? (
         <p role="status" className="mt-4">
           Connecting…

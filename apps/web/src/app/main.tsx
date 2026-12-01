@@ -29,6 +29,24 @@ const router = createBrowserRouter([
     errorElement: <RouteError />,
     lazy: () => import("../routes/Admin"),
   },
+  ...["/venues", "/play/:sportSlug/:citySlug"].map((path) => ({
+    path,
+    hydrateFallbackElement,
+    errorElement: <RouteError />,
+    lazy: () => import("../routes/Catalog"),
+  })),
+  {
+    path: "/venues/:citySlug/:venueSlug",
+    hydrateFallbackElement,
+    errorElement: <RouteError />,
+    lazy: () => import("../routes/Venue"),
+  },
+  {
+    path: "/venues/:citySlug/:venueSlug/:resourceSlug",
+    hydrateFallbackElement,
+    errorElement: <RouteError />,
+    lazy: () => import("../routes/Resource"),
+  },
   ...["/verify-email", "/reset-password"].map((path) => ({
     path,
     hydrateFallbackElement,
