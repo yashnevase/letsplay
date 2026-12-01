@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "Node16",
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": false
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": []
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@letsplay/shared",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {},
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts"
+}

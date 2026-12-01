@@ -1,0 +1,47 @@
+{
+  "name": "letsplay",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build:shared && node scripts/dev.mjs",
+    "generate": "node scripts/generate-prisma.mjs",
+    "build:shared": "tsc -p packages/shared",
+    "typecheck": "npm run build:shared && tsc --noEmit -p apps/server && tsc --noEmit -p apps/web && tsc --noEmit -p packages/scheduler",
+    "lint": "eslint .",
+    "test": "npm run build:shared && vitest run",
+    "test:race": "node scripts/race-test.mjs",
+    "test:e2e": "playwright test",
+    "build": "npm run build:shared && npm run build -w @letsplay/web && tsc -p apps/server",
+    "start": "node apps/server/dist/server.js",
+    "db:setup": "node scripts/db-pending.mjs",
+    "db:reset": "node scripts/db-pending.mjs",
+    "db:switch": "node scripts/db-pending.mjs",
+    "db:studio": "prisma studio --schema apps/server/prisma/schema.prisma",
+    "check:unused": "knip",
+    "format": "prettier --write .",
+    "evidence:log": "node scripts/evidence-log.mjs",
+    "postinstall": "npm run generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^22.0.0",
+    "@types/supertest": "^6.0.0",
+    "eslint": "^9.39.0",
+    "knip": "^5.70.0",
+    "prettier": "^3.6.0",
+    "prisma": "6.19.0",
+    "supertest": "^7.1.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.48.0",
+    "vitest": "3.2.7"
+  }
+}

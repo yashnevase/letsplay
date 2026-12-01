@@ -1,0 +1,14 @@
+{
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "tests/*.ts"]
+    },
+    "apps/server": {
+      "entry": ["src/server.ts", "src/lib/{cache,slug}.ts", "src/**/*.test.ts"]
+    },
+    "packages/scheduler": {
+      "entry": ["src/index.ts"]
+    }
+  },
+  "ignoreExportsUsedInFile": true
+}
