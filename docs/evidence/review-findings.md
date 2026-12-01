@@ -6,6 +6,8 @@
 | 2 | Security agent, auth phase | High | `modules/auth/service.ts`, `session-service.ts` | Verification could activate a password selected by an unverified signup caller. | `663ccd2`. Mailbox owner selects the active password on redemption. Login and refresh require verification. | `apps/server/src/modules/auth/account.test.ts` |
 | 3 | Security agent, auth phase | Medium | `modules/auth/service.ts` | An anonymous reset request could invalidate an outstanding link or expose membership through latency. | `663ccd2`. Coalesce issuance per account, keep existing links valid until use or expiry, and set a minimum response time. | `apps/server/src/modules/auth/account.test.ts` |
 | 4 | Security agent, auth phase | Medium | `apps/server/src/app.ts` | A reverse proxy could collapse rate limits into a shared proxy IP bucket. | `663ccd2`. Allow explicit trusted proxy addresses through `TRUST_PROXY`. | Transport suite exercises the rate limiter with direct connections. |
+| 5 | Security agent, discovery phase | Medium | `apps/server/src/app.ts` | Database-backed public SEO routes were outside the read limiter. | The sitemap and SPA routes now share a separate public read limiter. | Catalog and sitemap Chromium scenarios |
+| 6 | Security agent, discovery phase | Medium | `apps/server/src/modules/discovery/repository.ts` | SQL wildcard escaping differed across providers. | Search validates plain text and rejects wildcard and escape characters consistently. | `apps/server/src/modules/discovery/catalog.test.ts` |
 
 ## Gaps / accepted risks
 

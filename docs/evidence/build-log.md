@@ -24,3 +24,9 @@
 - Why this model/effort: -
 - Tests: 21 tests on PostgreSQL and 21 on SQLite. Two Chromium scenarios. Typecheck, lint, Knip and build passed.  | Commit: 663ccd2
 - Outcome: Verified account flows and session revocation. Security review found a signup pre-hijacking risk. Verification now requires a mailbox-selected password and unverified users cannot sign in. Follow-up review confirmed the fix. Outbox retries verified with a test transport.
+## 2026-12-01T18:06:26.322Z — Build public catalog, availability grid, and SEO
+- Phase: 4  | Agent: lead, security (read-only, high)  | Skill: backend-architecture, booking-concurrency, test-engineering, ui-design-system, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 26 tests passed on each of PostgreSQL and SQLite, four Chromium scenarios, typecheck, lint, unused check, and build passed.  | Commit: 8532e2a
+- Outcome: Guest catalog and SEO verified. Slot snapshot uses one SQL statement and venue search two batched statements. PostgreSQL EXPLAIN evidence saved. Security review found no high issues. Added read throttling for SEO and consistent search input validation.
