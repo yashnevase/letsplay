@@ -1,0 +1,47 @@
+# Data model — spec for `apps/server/prisma/schema.prisma`
+
+Codex turns this into a Prisma schema + baseline migration + seed. Untested here (no network/DB in the kit builder) — first job: `prisma validate`, migrate on SQLite and PostgreSQL, run the invariant tests.
+
+## v1 vs deferred (read first)
+The **v1 baseline migration contains only tables not marked ⏭**. Deferred entities stay in this spec so v1.1 slots in without redesign, but Codex must not create them, seed them, or build UI for them in v1.
+⏭ v1.1/v2: `coupons`, `reviews`, `favorites`, `notifications`, `slug_history`, `home_sections`, `site_settings`, `venue_media`, `resource_blackouts`. (v1 uses `venues.cover_url` only, `banners` for the carousel, and constants/env for settings.)
+**Images:** stored as a relative path (`/images/venues/turf-1.jpg`, served from `apps/server/public/images`) or an https URL on an allow-listed host, in `*_url` columns. v1.1 adds upload to object storage and stores the object key.
+
+## Naming conventions (apply everywhere)
+- Tables: `snake_case`, plural (`venues`, `booking_slots`). Prisma models: `PascalCase` singular with `@@map("venues")`.
+- Columns: `snake_case` via `@map`; Prisma fields `camelCase`.
+- PK `id` (ULID string, app-generated). FK `<entity>_id`. Public slug column `slug` (unique).
+- Suffix/prefix vocabulary: `_at` timestamps (`created_at`, `updated_at`, `deleted_at`, `expires_at`), `_paise` money, `_count` denormalised counters, `_minutes` durations, `is_`/`has_` booleans, `_hash` hashed secrets, `_url` links, `status` for state (string, see enums), `kind` for subtype.
+- Every table: `id, created_at, updated_at`; soft-delete (`deleted_at`) on `users, venues, tournaments`.
+- Index names `idx_<table>_<cols>`, uniques `uq_<table>_<cols>`.
+- Status/kind values: constants in `packages/shared/enums.ts`, validated by Zod, never free text.
+
+## Entities
+**Identity:** `users` (email unique, `password_hash`, name, username unique, `role` [user|organizer|admin|super_admin], `is_email_verified`, city_id?, avatar_url, bio, `token_version`, `disabled_at`) · `refresh_tokens` (user_id, `token_hash` unique, `family_id`, `expires_at`, `revoked_at`, `replaced_by_id`, ip, user_agent) · `user_tokens` (user_id, `kind` [verify_email|reset_password], `token_hash` unique, `expires_at`, `used_at`) · `organizer_applications` (user_id, org_name, message, `status` [pending|approved|rejected], reviewed_by_id, review_note) · `organizer_limits` (user_id unique, `max_venues_count`, `max_active_tournaments_count`, `max_teams_per_tournament_count`).
+
+**Catalog:** `cities` (name, slug unique, state, is_active) · `sports` (name, slug unique, icon, `default_team_size_count`) · `venues` (owner_id, city_id, name, slug unique, description, address, latitude?, longitude?, `status` [pending|approved|suspended], cover_url, rating_avg, `rating_count`, amenities Json) · `venue_media` (venue_id, url, sort_order) · `resources` (venue_id, sport_id, name, slug [unique per venue], `slot_minutes` [30|60|90], opens_at_minutes, closes_at_minutes, `base_price_paise`, `peak_price_paise?`, peak window minutes, is_active) · ⏭ `resource_blackouts` (resource_id, starts_at, ends_at, reason).
+
+**Booking (crown jewel):**
+- `bookings` (code unique, user_id, resource_id, `kind` [player|tournament_match|blocked_by_host], `status` [held|confirmed|expired|cancelled], starts_at, ends_at, `hold_expires_at`, `amount_paise`, `idempotency_key` unique per user, cancelled_at, match_id?).
+- `booking_slots` (**booking_id, resource_id, slot_start** · `UNIQUE(resource_id, slot_start)` named `uq_booking_slots_resource_id_slot_start`). One row per slot unit of the booking. Rows exist only while the booking is `held` or `confirmed`; expiring/cancelling a booking **deletes its rows in the same transaction**. This unique constraint is the lock — identical behaviour on SQLite, MySQL and PostgreSQL (ADR-0002).
+- Every occupancy write validates that both endpoints align to the resource’s canonical slot grid and inserts all unit starts in `[starts_at, ends_at)`. Include player bookings, tournament matches, and organizer blocks in the same transaction and uniqueness rule. Represent v1 closure blocks with `blocked_by_host` bookings and defer standalone `resource_blackouts`. Test off-grid rejection and a partial-overlap rollback.
+- Indexes: `bookings(user_id, starts_at)`, `bookings(resource_id, starts_at)`, `bookings(status, hold_expires_at)` (sweeper).
+
+**Payments:** `payments` (booking_id? / registration_id?, user_id, `provider`, `provider_order_id` unique, `provider_payment_id?`, `amount_paise`, currency, `status` [created|paid|failed|refunded], failure_reason) · `payment_events` (provider, `event_id` unique, type, payload Json, processed_at) — webhook dedupe · `refunds` (payment_id, amount_paise, status, reason, provider_refund_id) · ⏭ `coupons` (code unique, kind [percent|flat], value, valid_from/to, max_uses_count, used_count) *(Could)*.
+
+A hold is confirmable while `now < hold_expires_at`. At or after the deadline, atomically transition `held → expired` and delete its slot rows. Each payment order belongs to exactly one booking or registration. Signature-verified settlement conditionally transitions the payable in the same transaction as the payment update. An otherwise valid payment for an expired payable records one durable test-refund request. Retry the refund outside that transaction with the same idempotency key. Test exact-deadline settlement, reordered delivery, and refund retry.
+
+**Tournaments:** `tournaments` (owner_id, sport_id, venue_id?, name, slug unique, format [round_robin|knockout], `status` [draft|registration_open|scheduled|live|completed|cancelled], is_private, entry_fee_paise, `max_teams_count`, `registered_count`, starts_on, ends_on, rules, cover_url, match_minutes, rest_minutes) · `registrations` (tournament_id, user_id, team_name, `status` [pending_payment|confirmed|expired|withdrawn], expires_at, unavailable Json, `UNIQUE(tournament_id, team_name)`) · `matches` (tournament_id, round, home_registration_id, away_registration_id, resource_id, starts_at, ends_at, `status` [scheduled|live|completed|cancelled], is_pinned, home_score, away_score, booking_id?).
+Capacity: `UPDATE tournaments SET registered_count = registered_count + 1 WHERE id=? AND registered_count < max_teams_count` — affected rows 0 ⇒ `CAPACITY_FULL`. Portable, race-safe. `registered_count` equals confirmed registrations plus pending registrations that still reserve capacity. Creating a pending registration increments the counter conditionally while registration is open, in the same transaction as the insert. Add `registrations.expires_at`. Expiry or an allowed withdrawal releases capacity exactly once in the same transaction. Confirmation keeps the existing reservation. Test last-spot contention and the expiry-versus-confirmation race.
+
+**Community & CMS:** `lfg_posts` (author_id, sport_id, city_id, venue_id?, starts_at, `spots_total_count`, `spots_filled_count`, note, status [open|full|closed]) · `lfg_requests` (post_id, user_id, status [pending|accepted|declined], `UNIQUE(post_id,user_id)`) — accept uses the same conditional-increment pattern · `achievements` (user_id, kind, tournament_id?, awarded_at, `UNIQUE(user_id, kind, tournament_id)` = idempotent) · `announcements` (scope [global|venue|tournament], target_id?, title, body, is_pinned, starts_at, ends_at, created_by_id) · `banners` (title, image_url, link_url, sort_order, is_active, starts_at, ends_at) · ⏭ `home_sections` (kind [hero|venues_trending|slots_tonight|tournaments_upcoming|lfg_open|sports_chips|winners|custom], title, sort_order, is_active, config Json) — super admin reorders the home page without code · ⏭ `favorites` (user_id, venue_id, unique pair) · ⏭ `reviews` (user_id, venue_id, booking_id unique, rating 1–5, body) · ⏭ `notifications` (user_id, kind, title, body, link_url, read_at) · ⏭ `site_settings` (key unique, value Json: site name, support email, cancel cutoff, hold minutes defaults).
+
+**System:** `email_outbox` (to, template, payload Json, `status` [pending|sending|sent|failed], attempts_count, next_attempt_at, claim_expires_at, claim_token, last_error) · `audit_logs` (actor_id, action, entity_type, entity_id, meta Json, ip, created_at) · ⏭ `slug_history` (entity_type, old_slug, entity_id).
+
+## Indexing checklist (add all that apply to v1 tables)
+`venues(city_id,status,rating_avg)`, `venues(slug)`, `resources(venue_id,sport_id)`, `tournaments(status,starts_on)`, `tournaments(slug)`, `registrations(tournament_id,status)`, `matches(tournament_id,round)`, `matches(resource_id,starts_at)`, `lfg_posts(sport_id,city_id,starts_at,status)`, `announcements(scope,is_pinned,starts_at)`, `audit_logs(created_at)`, `audit_logs(entity_type,entity_id)`, `email_outbox(status,next_attempt_at)`, `refresh_tokens(user_id)`.
+
+Deferred v1.1 index: `notifications(user_id,read_at)`.
+
+## Seed (idempotent, `npm run db:setup`)
+Super admin `super@letsplay.test`, admin, 2 organizers (one with limits), 3 users (all with documented demo password in README, seed refuses in production), 3 cities, 6 sports, 4 approved venues × 2–3 resources each with images, 1 pending venue, 1 tournament with 16 registered teams (draft schedule absent so repair demo is runnable), 3 announcements, 3 banners, 2 LFG posts, 1 pending organizer application, a few bookings (one held, one confirmed, one `blocked_by_host` walk-in) for dashboard realism. Home layout is fixed in v1 (no `home_sections` rows).
