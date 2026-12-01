@@ -1,5 +1,9 @@
 /** A single map governs API authorization and UI permission gates. */
-const account = ["account:manage", "organizer:apply"] as const;
+const account = [
+  "account:manage",
+  "organizer:apply",
+  "booking:manage:own",
+] as const;
 const organizer = [
   ...account,
   "venue:create",

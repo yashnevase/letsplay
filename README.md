@@ -21,7 +21,7 @@ Set `APP_BASE_URL` to the public web origin. Production requires HTTPS and a pri
 
 Run `npm run typecheck`, `npm run lint`, `npm run check:unused`, `npm test`, and `npm run build`. For the browser smoke test, run `npx playwright install chromium` and `npm run test:e2e` after the build. CI runs an extra database connectivity test with PostgreSQL and SQLite.
 
-`npm start` serves the built SPA and API from one process. `/healthz` reports version, uptime, and database connectivity. `/readyz` returns 503 when the database is unavailable. The booking race script requires the booking API.
+`npm start` serves the built SPA and API from one process. `/healthz` reports version, uptime, and database connectivity. `/readyz` returns 503 when the database is unavailable. Run `npm run test:race` against a migrated local development or test database. The command starts its own loopback HTTP app, logs in 20 isolated buyers, checks five races and their database rows, and cleans up the fixtures.
 
 ## Set up a database
 

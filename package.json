@@ -16,7 +16,7 @@
     "typecheck": "npm run build:shared && tsc -p apps/server/tsconfig.seed.json && tsc --noEmit -p apps/web && tsc --noEmit -p packages/scheduler",
     "lint": "eslint .",
     "test": "npm run build:shared && vitest run",
-    "test:race": "node scripts/race-test.mjs",
+    "test:race": "npm run build:shared && node --import tsx scripts/race-test.mjs",
     "test:e2e": "playwright test",
     "build": "npm run build:shared && npm run build -w @letsplay/web && tsc -p apps/server",
     "start": "node apps/server/dist/server.js",

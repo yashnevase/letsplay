@@ -1,4 +1,8 @@
 /** Parse the process environment once before accepting traffic. */
+import {
+  DEFAULT_CANCEL_CUTOFF_HOURS,
+  DEFAULT_HOLD_MINUTES,
+} from "../constants/booking";
 import { isIP } from "node:net";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -63,6 +67,18 @@ const schema = z.object({
     .default("development-only-dev-secret-change-me"),
   JWT_ACCESS_TTL_MINUTES: z.coerce.number().int().min(1).max(15).default(15),
   REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(30),
+  HOLD_MINUTES: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(60)
+    .default(DEFAULT_HOLD_MINUTES),
+  CANCEL_CUTOFF_HOURS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(168)
+    .default(DEFAULT_CANCEL_CUTOFF_HOURS),
   COOKIE_SECURE: z.enum(["true", "false"]).optional(),
   SMTP_HOST: z.string().min(1).default("localhost"),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),

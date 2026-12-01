@@ -35,10 +35,10 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | GET | /sitemap.xml, /robots.txt | G | served at root paths |
 
 ## Booking & payment
-| POST | /bookings/hold | U | `{resourceId,startsAt,endsAt}` + `Idempotency-Key` → 201 held / 409 `SLOT_TAKEN` + `alternatives[]` |
+| POST | /bookings/hold | U | `{resourceId,startsAt,endsAt}` + `Idempotency-Key` → 201 held, 200 for a matching replay, or 409 `SLOT_TAKEN` with up to three `details.alternatives`. Reusing a key for a different hold returns 409 `CONFLICT`. |
 | GET | /bookings/mine | U | |
 | GET | /bookings/:code | U (owner) | ticket data incl. QR payload |
-| POST | /bookings/:id/cancel | U (owner) | before cutoff; test refund |
+| POST | /bookings/:id/cancel | U (owner) | at least `CANCEL_CUTOFF_HOURS` before start; releases slot rows. Test refund integration belongs to the payment flow. |
 | POST | /payments/order | U | `{purpose:'booking'|'registration', refId}` → `{orderId, amountPaise, provider}`; amount from DB only |
 | POST | /payments/verify | U | `{orderId,paymentId,signature}`; idempotent |
 | POST | /payments/webhook | provider | raw body + HMAC; dedupe by event id |

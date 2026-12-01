@@ -52,6 +52,7 @@ jobs:
           diff apps/server/prisma/baselines/sqlite/20261201000000_baseline/migration.sql apps/server/prisma/migrations/20261201000000_baseline/migration.sql
       - run: npm run db:setup
       - run: npm test
+      - run: npm run test:race
       - run: npm run build
       - name: Evidence reminder (features must log evidence)
         if: github.event_name == 'pull_request' && matrix.db == 'postgresql'
