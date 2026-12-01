@@ -1,0 +1,81 @@
+# API spec — `/api/v1`, JSON, cookie auth + CSRF, all inputs Zod-validated
+Envelope: success `{ "success":true, "data":…, "meta":{ "nextCursor", "hasMore" } }` · failure `{ "success":false, "error":{ "code","message","details?","requestId" } }`. Codes live in `packages/shared/errors.ts` (see `10-ARCHITECTURE-STANDARDS.md` §4).
+Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **A** admin · **S** super admin. Unsafe methods need `X-CSRF-Token` (except webhooks). Lists use `?cursor=&limit=` (max 50). `Idempotency-Key` header on hold/order creation.
+
+## Auth & account
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| POST | /auth/signup | G | email, name, password → sends verify email (outbox); rate limited |
+| POST | /auth/login | G | sets `lp_at`, `lp_rt`, `lp_csrf`; lockout backoff |
+| POST | /auth/refresh | G (cookie) | rotates refresh; reuse ⇒ 401 `TOKEN_REUSED`, family revoked |
+| POST | /auth/logout | U | revokes family, clears cookies |
+| POST | /auth/verify-email | G | `{token}` |
+| POST | /auth/forgot-password | G | always 200; emails link if account exists |
+| POST | /auth/reset-password | G | `{token, password}`; revokes all refresh families |
+| GET | /auth/csrf | G | (re)issues `lp_csrf` |
+| GET/PATCH | /me | U | profile, city, bio, avatar_url |
+| POST | /me/change-password | U | revokes other sessions |
+| GET | /me/permissions | U | role + permission list for UI gating |
+| GET | /me/notifications, POST /me/notifications/:id/read | U | |
+| POST | /organizers/apply | U (verified) | `{orgName,message}`; one pending at a time |
+| GET | /organizers/application | U | own status |
+
+## Discovery (public, cached, ETag)
+| GET | /home | G | fixed v1 rails (banners, tonight, trending, tournaments, open games) |
+| GET | /cities, /sports | G | |
+| GET | /venues?city&sport&q&sort&cursor | G | approved only |
+| GET | /venues/:citySlug/:venueSlug | G | venue + resources |
+| GET | /resources/:id/slots?date= | G | grid: `available / held(secondsLeft) / booked / past`, price, `slotMinutes`; ≤3 s cache |
+| GET | /tournaments?sport&status&city&cursor | G | public only |
+| GET | /tournaments/:slug | G | teams, schedule, standings |
+| GET | /lfg?sport&city&from | G | open posts |
+| GET | /announcements | G | pinned + active |
+| GET | /players/:username | G | public profile + achievements |
+| GET | /seo/sitemap.xml, /robots.txt | G | served at root paths |
+
+## Booking & payment
+| POST | /bookings/hold | U | `{resourceId,startsAt,endsAt}` + `Idempotency-Key` → 201 held / 409 `SLOT_TAKEN` + `alternatives[]` |
+| GET | /bookings/mine | U | |
+| GET | /bookings/:code | U (owner) | ticket data incl. QR payload |
+| POST | /bookings/:id/cancel | U (owner) | before cutoff; test refund |
+| POST | /payments/order | U | `{purpose:'booking'|'registration', refId}` → `{orderId, amountPaise, provider}`; amount from DB only |
+| POST | /payments/verify | U | `{orderId,paymentId,signature}`; idempotent |
+| POST | /payments/webhook | provider | raw body + HMAC; dedupe by event id |
+| POST | /payments/mock/simulate | U | TEST MODE only (404 when provider ≠ mock) |
+
+## Organizer console (O = own scope, A/S = any)
+| POST/PATCH | /manage/venues, /manage/venues/:id | O | starts `pending`; limit check |
+| POST/PATCH | /manage/venues/:id/resources | O | price, hours, slot length |
+| POST | /manage/resources/:id/blackouts | O | returns impact preview for tournaments |
+| POST | /manage/resources/:id/blocks | O | walk-in/phone block: same booking service, `kind='blocked_by_host'`, same unique slot rows; 409 if taken |
+| DELETE | /manage/bookings/:id | O | release own block |
+| GET | /manage/bookings?venue= | O/A | bookings for own venues |
+| POST/PATCH | /manage/tournaments, /:id | O | limit check |
+| POST | /manage/tournaments/:id/open-registration | O | |
+| POST | /manage/tournaments/:id/schedule/generate | O | draft + violations, never publishes |
+| POST | /manage/tournaments/:id/schedule/publish | O | validator gate in one txn |
+| POST | /manage/tournaments/:id/schedule/repair | O | `{disruption}` → diff `{moved[], unchanged, violations}` |
+| POST | /manage/matches/:id/result | O | completes tournament → achievements |
+
+## Player tournaments & community
+| POST | /tournaments/:id/register | U | `{teamName, unavailable[]}` → `pending_payment` (capacity reserved) |
+| POST | /lfg | U | |
+| POST | /lfg/:id/request | U | |
+| POST | /lfg/:id/requests/:userId/decision | U (author) | overfill-safe |
+
+## Admin / Super admin (all audited)
+| GET | /admin/overview | A | counts, test revenue, conflicts avoided |
+| GET/PATCH | /admin/organizer-applications/:id | A | approve/reject (+ set limits) |
+| PATCH | /admin/organizers/:userId/limits | A | |
+| GET/PATCH | /admin/venues/:id/status | A | approve/suspend |
+| GET/PATCH | /admin/users | A (role changes S) | disable, role |
+| CRUD | /admin/announcements | A | |
+| CRUD | /admin/banners, /admin/home-sections, /admin/sports, /admin/cities | S | CMS: reorder home page without code |
+| GET/PATCH | /admin/settings | S | |
+| GET | /admin/audit?cursor | A | |
+
+## v1.1 — deferred, do not build in v1
+`/favorites/*`, `/venues/:id/reviews`, `/me/notifications*`, `/admin/home-sections`, `/admin/settings`, `/admin/sports|cities` CRUD (v1 seeds them), coupons, slug-history redirects. `GET /home` in v1 returns a fixed set of rails (banners, tonight, trending venues, upcoming tournaments, open games).
+
+## Ops
+`POST /client-errors` (G, rate limited, sanitized browser error reports → logged with `source:client`) · `GET /healthz` → `{status, db, version, uptime}` · `GET /readyz` · `GET /internal/metrics` (admin/token).

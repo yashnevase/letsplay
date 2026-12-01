@@ -1,0 +1,6 @@
+# Project-level Codex config. Verify key names against the Codex docs for your installed version
+# (`codex --version`, then the Configuration + Subagents pages) — schemas change between releases.
+
+[agents]
+max_threads = 3   # keep low: parallel agents multiply token cost
+max_depth = 1     # subagents may not spawn subagents

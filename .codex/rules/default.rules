@@ -1,0 +1,7 @@
+# Command policy (Starlark). Verify syntax against your Codex version's "Rules" docs before relying on it.
+# Intent: Codex must ask before anything that publishes, deletes, or touches the network/production.
+
+prefix_rule(pattern = ["git", "push"], decision = "prompt")
+prefix_rule(pattern = ["git", "reset", "--hard"], decision = "forbidden")
+prefix_rule(pattern = ["rm", "-rf"], decision = "prompt")
+prefix_rule(pattern = ["npm", "publish"], decision = "forbidden")
