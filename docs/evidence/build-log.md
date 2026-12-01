@@ -30,3 +30,9 @@
 - Why this model/effort: -
 - Tests: 26 tests passed on each of PostgreSQL and SQLite, four Chromium scenarios, typecheck, lint, unused check, and build passed.  | Commit: 8532e2a
 - Outcome: Guest catalog and SEO verified. Slot snapshot uses one SQL statement and venue search two batched statements. PostgreSQL EXPLAIN evidence saved. Security review found no high issues. Added read throttling for SEO and consistent search input validation.
+## 2026-12-01T18:21:14.784Z — Implement transactional booking holds and race verification
+- Phase: 5  | Agent: lead, security (read-only, high)  | Skill: booking-concurrency, backend-architecture, test-engineering, rbac-security, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 32 tests passed on each of PostgreSQL and SQLite. Five 20-buyer HTTP races passed on each. Four Chromium tests passed. Typecheck, lint, unused checks and build passed.  | Commit: c8e28f9
+- Outcome: Each race returned one 201 and nineteen SLOT_TAKEN responses, with one active booking and one slot row. Expiry boundaries, overlap rollback, idempotent replays, cutoff, and concurrent sweepers verified. No high security findings.

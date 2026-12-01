@@ -8,6 +8,8 @@
 | 4 | Security agent, auth phase | Medium | `apps/server/src/app.ts` | A reverse proxy could collapse rate limits into a shared proxy IP bucket. | `663ccd2`. Allow explicit trusted proxy addresses through `TRUST_PROXY`. | Transport suite exercises the rate limiter with direct connections. |
 | 5 | Security agent, discovery phase | Medium | `apps/server/src/app.ts` | Database-backed public SEO routes were outside the read limiter. | The sitemap and SPA routes now share a separate public read limiter. | Catalog and sitemap Chromium scenarios |
 | 6 | Security agent, discovery phase | Medium | `apps/server/src/modules/discovery/repository.ts` | SQL wildcard escaping differed across providers. | Search validates plain text and rejects wildcard and escape characters consistently. | `apps/server/src/modules/discovery/catalog.test.ts` |
+| 7 | Security agent, booking phase | Medium | `apps/server/src/modules/bookings/service.ts` | Payment settlement will need confirmation bound to the same database transaction. | Internal confirmation is in place. The payment flow owns the shared settlement transaction. | `apps/server/src/modules/bookings/lifecycle.test.ts` verifies the conditional transition. |
+| 8 | Security agent, booking phase | Low | `docs/04-API-SPEC.md` | The API did not specify whether the cutoff instant was eligible. | The spec now states the inclusive cutoff for future slots. | `apps/server/src/modules/bookings/lifecycle.test.ts` |
 
 ## Gaps / accepted risks
 
