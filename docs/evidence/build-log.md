@@ -36,3 +36,9 @@
 - Why this model/effort: -
 - Tests: 32 tests passed on each of PostgreSQL and SQLite. Five 20-buyer HTTP races passed on each. Four Chromium tests passed. Typecheck, lint, unused checks and build passed.  | Commit: c8e28f9
 - Outcome: Each race returned one 201 and nineteen SLOT_TAKEN responses, with one active booking and one slot row. Expiry boundaries, overlap rollback, idempotent replays, cutoff, and concurrent sweepers verified. No high security findings.
+## 2026-12-01T18:58:41.646Z — Implement signed mock payments and checkout
+- Phase: 6  | Agent: lead, security (read-only, high)  | Skill: mock-payments, backend-architecture, booking-concurrency, rbac-security, ui-design-system, test-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 44 tests passed on PostgreSQL and 44 on SQLite. Five Chromium tests, five booking race rounds per engine, typecheck, lint, unused checks and build passed.  | Commit: 5c94054
+- Outcome: Signed callback and raw webhook settlement, deduplication, late refunds, and confirmation outbox verified. Security review found no high issues. Competing outcome and refund replay findings fixed and reviewed.
