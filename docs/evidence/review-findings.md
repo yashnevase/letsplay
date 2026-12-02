@@ -12,9 +12,15 @@
 | 8 | Security agent, booking phase | Low | `docs/04-API-SPEC.md` | The API did not specify whether the cutoff instant was eligible. | The spec now states the inclusive cutoff for future slots. | `apps/server/src/modules/bookings/lifecycle.test.ts` |
 | 9 | Security agent, payments phase | Medium | `apps/server/src/modules/payments/settlement-service.ts` | A competing simulation could produce a success callback after a decline had won. | 5c94054. Check terminal state under the payable lock before recording the event or returning proof. | `apps/server/src/modules/payments/refund.test.ts` |
 | 10 | Security agent, payments phase | Medium | `apps/server/src/modules/payments/result-service.ts` | An order replay showing raw paid status could falsely imply that a booking was confirmed while a refund was pending. | 5c94054. Reuse the refund-aware response for replay and require a confirmed booking code on the receipt. | `apps/server/src/modules/payments/refund.test.ts` |
+| 11 | Security agent, scheduler phase | High | `packages/scheduler/src/validate.ts` | Pairwise conflict diagnostics could grow quadratically on a large invalid draft. | Validate fixture structure first, scan overlaps by group, and cap hard diagnostics at 40. Repair still reads the full set of affected fixtures. | `packages/scheduler/src/generate.test.ts` |
+| 12 | Security agent, scheduler phase | Medium | `apps/server/src/modules/schedules/context-service.ts` | Calendar construction and occupancy reads could grow before applying the search budget. | Bound the court and occupancy queries before constructing the search problem. Merge and index blackout windows for lookups. | Scheduler generation, repair, and publication suites |
+| 13 | Security agent, scheduler phase | Medium | `apps/server/src/modules/schedules/schema.ts` | A round robin above the publication limit could produce a draft too large to publish. | Check the expected fixture count against the publication limit before constructing the calendar. | `apps/server/src/modules/schedules/publication.test.ts` |
+| 14 | Security agent, scheduler phase | Medium | `apps/server/src/modules/payments/payable/repository.ts` | An expired registration could block publication indefinitely, or clock skew could let a payment confirm an entrant after publication. | Lock the tournament before registration settlement. Only unexpired pending payments block publication. Settlement checks that registration is open and refunds late or closed captures. | `apps/server/src/modules/schedules/publication.test.ts` and `apps/server/src/modules/payments/registration.test.ts` |
 
 ## Gaps / accepted risks
 
 The review follow-up confirmed the high-severity fix and found no new high-severity issues. The response-time floor reduces timing leakage. Slow database requests can exceed it.
 
 The payment follow-up confirmed both medium fixes and found no high-severity issues.
+
+The scheduler follow-up confirmed the high-severity diagnostic fix. It also confirmed organizer ownership scope, frozen match preservation, and rollback of reservation, match, and audit writes on a slot conflict.

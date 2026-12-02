@@ -1,0 +1,8 @@
+LetsPlay tournament scheduler demo
+16 teams / 3 courts / 45-minute matches / 90-minute team rest / seed 42
+120 fixtures, 16 completed matches retained (rounds 1 and 2)
+Court 2 closed from 2027-01-23T08:00:00.000Z through 2027-01-26T03:30:00.000Z
+34 matches moved (regeneration would move 102)
+15 teams affected: Team 2, Team 3, Team 4, Team 5, Team 6, Team 7, Team 8, Team 9, Team 10, Team 11, Team 12, Team 13, Team 14, Team 15, Team 16
+0 hard violations
+16 soft warnings (rest or court balance preferences)

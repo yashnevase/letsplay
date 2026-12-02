@@ -42,3 +42,9 @@
 - Why this model/effort: -
 - Tests: 44 tests passed on PostgreSQL and 44 on SQLite. Five Chromium tests, five booking race rounds per engine, typecheck, lint, unused checks and build passed.  | Commit: 5c94054
 - Outcome: Signed callback and raw webhook settlement, deduplication, late refunds, and confirmation outbox verified. Security review found no high issues. Competing outcome and refund replay findings fixed and reviewed.
+## 2026-12-02T03:41:54.540Z — Generate, validate, repair and publish tournament schedules
+- Phase: 7  | Agent: scheduler (xhigh), lead, security (read-only, high)  | Skill: tournament-scheduler, backend-architecture, booking-concurrency, test-engineering, system-design-review, release-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: The scheduler agent designed deterministic fixture search and independent validation. Lead integrated database publication and the security agent reviewed scope, rollback and resource bounds.
+- Tests: 64 tests on PostgreSQL and 64 on SQLite, including 14 scheduler tests. Five 20-buyer races per engine and five Chromium tests passed. Typecheck, lint, Knip and build passed. MySQL Prisma validation and client generation passed.  | Commit: 5dedd32
+- Outcome: Pure scheduler commit 0399f2c. Repair moved 34 matches versus 102 after regeneration, affected 15 teams and retained all 16 completed matches. Independent validation reported zero hard violations and 16 soft warnings. Republish rollback and registration settlement coordination verified. Security follow-up found no remaining high issues.
