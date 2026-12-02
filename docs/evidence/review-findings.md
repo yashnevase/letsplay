@@ -20,6 +20,9 @@
 | 16 | Security agent, tournament phase | Medium | `apps/server/src/modules/tournaments/repository.ts` | Pending rows on deleted tournaments could fill the expiry batch repeatedly. | Select expiry candidates only on non-deleted tournaments. | Registration expiry checks in `apps/server/src/modules/tournaments/lifecycle.test.ts` |
 | 17 | Security agent, tournament phase | Medium | `apps/server/src/modules/tournaments/schema.ts` | Cover URLs bypassed the image-origin policy. | Accept configured HTTPS origins and local image paths. | Tournament create schema |
 | 18 | Security agent, tournament phase | Low | `apps/server/src/modules/bookings/hold-service.ts` | Host blocks lacked an audit entry. | Record the audit entry in the slot reservation transaction. | `apps/server/src/modules/bookings/block.test.ts` |
+| 19 | Security agent, community phase | Medium | `apps/server/src/modules/editorial/service.ts` | Venue and tournament owners could edit staff-authored notices on their targets. | Require both target ownership and authorship on owner edits. | `apps/server/src/modules/editorial/editorial.test.ts` |
+| 20 | Security agent, community phase | Medium | `apps/server/src/modules/admin/service.ts` | Account moderation left cached home data for disabled authors in the local cache. | Invalidate the home snapshot after committing the change. | Account moderation and home integration checks |
+| 21 | Security agent, community phase | Low | `apps/server/src/modules/community/schema.ts` | Public LFG notes accepted ordinary phone numbers and email addresses. | Reject common direct-contact formats in public notes. | LFG post validation |
 
 ## Gaps / accepted risks
 

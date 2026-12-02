@@ -54,3 +54,9 @@
 - Why this model/effort: -
 - Tests: 68 tests per engine on PostgreSQL and SQLite. Five 20-buyer races per engine. Five Chromium journeys. Typecheck, lint, unused check and build passed.  | Commit: 58602ef
 - Outcome: One of ten team entries reserved the final place. Concurrent expiry released it once. Shared slot uniqueness resolved the host block and player hold race. Hard schedule validation, rollback, quota, owner scope and repeat result awards passed. Security follow-up found no high-severity issues.
+## 2026-12-02T04:04:27.204Z — Add LFG, player profiles, editorial content, admin and fixed home rails
+- Phase: 9  | Agent: lead, security (read-only, high)  | Skill: community-features, backend-architecture, rbac-security, test-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 71 tests on PostgreSQL and 71 on SQLite, five Chromium journeys, typecheck, lint, Knip and production build passed.  | Commit: 27295d1
+- Outcome: Two LFG accept requests produced one winner for the final place. Verified private announcement exclusions, staff role gates, old-session revocation, editorial patches and audit writes. Home uses a 30-second advisory snapshot. SQLite file workers are capped to avoid unrelated write contention while in-test races stay parallel. No high findings in security review.
