@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    // SQLite serializes writes. Limit file workers while preserving in-test races.
+    maxWorkers: process.env.DATABASE_PROVIDER === "sqlite" ? 2 : undefined,
     include: [
       "apps/server/src/**/*.test.ts",
       "apps/server/prisma/**/*.test.ts",

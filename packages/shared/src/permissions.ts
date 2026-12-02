@@ -11,6 +11,7 @@ const organizer = [
   "tournament:create",
   "tournament:manage:own",
   "booking:view:own",
+  "announcement:manage:own",
 ] as const;
 const admin = [
   ...organizer,
@@ -20,6 +21,9 @@ const admin = [
   "tournament:manage:any",
   "booking:view:any",
   "audit:view",
+  "admin:overview",
+  "user:moderate",
+  "announcement:manage:any",
 ] as const;
 export const permissionMap = {
   user: account,

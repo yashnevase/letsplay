@@ -16,7 +16,6 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | GET/PATCH | /me | U | profile, city, bio, avatar_url |
 | POST | /me/change-password | U | revokes other sessions |
 | GET | /me/permissions | U | role + permission list for UI gating |
-| GET | /me/notifications, POST /me/notifications/:id/read | U | |
 | POST | /organizers/apply | U (verified) | `{orgName,message}`; one pending at a time |
 | GET | /organizers/application | U | own status |
 
@@ -30,7 +29,7 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | GET | /tournaments?sport&status&city&cursor | G | public only |
 | GET | /tournaments/:slug | G | teams, schedule, standings |
 | GET | /lfg?sport&city&from | G | open posts |
-| GET | /announcements | G | pinned + active |
+| GET | /announcements | G | Active global announcements, pinned first. Filter with `scope=venue|tournament&targetId=<ULID>` for a public target. |
 | GET | /players/:username | G | public profile + achievements |
 | GET | /sitemap.xml, /robots.txt | G | served at root paths |
 
@@ -66,22 +65,27 @@ Knockout results require a winner and populate the winner's next fixture. The la
 
 ## Player tournaments & community
 | POST | /tournaments/:id/register | U | `{teamName, unavailable?: [{start, end}]}`. Free entries confirm immediately. Paid entries reserve capacity as `pending_payment` and return the registration ID for `/payments/order` with `purpose: "registration"`. |
-| POST | /lfg | U | |
-| POST | /lfg/:id/request | U | |
-| POST | /lfg/:id/requests/:userId/decision | U (author) | overfill-safe |
+| POST | /lfg | U | `{sportId, cityId, venueId?, startsAt, spotsTotalCount, note}` |
+| POST | /lfg/:id/request | U | Submit a join request. Repeated submissions return the existing request. |
+| GET | /lfg/:id/requests | U (author) | Paginated join requests |
+| POST | /lfg/:id/requests/:userId/decision | U (author) | `{decision:"accepted"\|"declined"}`. The database enforces remaining capacity. |
+| POST | /lfg/:id/close | U (author) | Close the game to new requests. |
+| POST/PATCH/DELETE | /manage/announcements[/:id] | O | Publish to an owned venue or tournament. Edits and deletion require authorship. |
 
 Registration windows use UTC milliseconds. Private tournaments admit registration from their owner. Expired pending entries release capacity through the sweeper and on the next registration attempt. Resubmitting an expired entry under the same team name creates a fresh registration ID.
 
 ## Admin / Super admin (all audited)
-| GET | /admin/overview | A | counts, test revenue, conflicts avoided |
+| GET | /admin/overview | A | active counts, pending organizer applications, and captured test revenue |
+| GET | /admin/organizer-applications | A | paginated applications |
 | GET/PATCH | /admin/organizer-applications/:id | A | approve/reject (+ set limits) |
-| PATCH | /admin/organizers/:userId/limits | A | |
+| GET/PATCH | /admin/organizers/:userId/limits | A | Read or update an organizer's quota. |
 | GET/PATCH | /admin/venues/:id/status | A | approve/suspend |
-| GET/PATCH | /admin/users | A (role changes S) | disable, role |
+| GET/PATCH | /admin/users, /admin/users/:id | A (role changes S) | Paginated members. Patch `{isDisabled?, role?}` on the user ID. |
 | CRUD | /admin/announcements | A | |
-| CRUD | /admin/banners, /admin/home-sections, /admin/sports, /admin/cities | S | CMS: reorder home page without code |
-| GET/PATCH | /admin/settings | S | |
+| CRUD | /admin/banners | S | Manage the banner rail. |
 | GET | /admin/audit?cursor | A | |
+
+Announcement scope and target are set at creation. Edit the title, body, pin, or publish window with PATCH. Banners accept an allowed image URL and a same-site link. `GET /home` returns `banners`, `tonight`, `trendingVenues`, `upcomingTournaments`, `openGames`, and a separate `pinnedAnnouncements` field for the global ribbon. Tonight uses the Asia/Kolkata calendar and lists sample bookable starts from 18:00 onward. Home inventory is advisory and cached for up to 30 seconds.
 
 ## v1.1 — deferred, do not build in v1
 `/favorites/*`, `/venues/:id/reviews`, `/me/notifications*`, `/admin/home-sections`, `/admin/settings`, `/admin/sports|cities` CRUD (v1 seeds them), coupons, slug-history redirects. `GET /home` in v1 returns a fixed set of rails (banners, tonight, trending venues, upcoming tournaments, open games).
