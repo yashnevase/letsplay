@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@letsplay/scheduler": "0.1.0",
     "@letsplay/shared": "0.1.0",
     "@prisma/client": "6.19.0",
     "argon2": "^0.45.2",

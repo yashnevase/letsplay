@@ -1,8 +1,8 @@
 # ADR 0005: Pure scheduler with independent validator
 
-- Status: accepted (foundation — Codex must verify against code before the first release and amend via a new ADR)
+- Status: accepted, implemented in [ADR 0013](0013-schedule-publication.md)
 - Date: 2026-12-01
-- Model/effort used to analyse: (fill when verified)
+- Model/effort used to analyse: GPT-6, scheduler agent (xhigh)
 
 ## Context
 Schedules must be provably valid and repairable.

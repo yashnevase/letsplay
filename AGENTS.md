@@ -28,7 +28,7 @@ npm run test:e2e         # Playwright journeys
 npm run build            # web build copied into apps/server/public, server compiled
 npm run db:setup         # migrate deploy + seed (one command => working DB with sample data)
 npm run db:reset         # drop, migrate, seed (dev/test only; refuses in production)
-npm run db:switch -- postgresql|mysql|sqlite   # rewrite provider + regenerate baseline (pre-production only)
+npm run db:switch -- postgresql|mysql|sqlite   # activate provider migration history (pre-production only)
 npm run check:unused     # knip: dead files/exports/deps fail the build
 npm run format           # prettier
 npm run evidence:log     # append an entry to docs/evidence/build-log.md

@@ -7,6 +7,7 @@ import { seoRoutes, spaPage } from "./seo/routes";
 import { configuredPaymentProvider } from "./lib/payments/configured";
 import type { PaymentProvider } from "./lib/payments/provider";
 import { paymentRoutes } from "./modules/payments/routes";
+import { scheduleRoutes } from "./modules/schedules/routes";
 import { apiRoutes } from "./modules";
 import express from "express";
 import helmet from "helmet";
@@ -66,6 +67,7 @@ export function createApp(
     clientErrorRoutes,
     makeRateLimit(PUBLIC_READ_LIMIT),
     paymentRoutes(provider),
+    scheduleRoutes(),
     express.json({ limit: BODY_LIMIT }),
     apiRoutes(),
     notFound,

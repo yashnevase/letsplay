@@ -10,15 +10,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run build:shared && node scripts/dev.mjs",
+    "dev": "npm run build:packages && node scripts/dev.mjs",
     "generate": "node scripts/generate-prisma.mjs",
     "build:shared": "tsc -p packages/shared",
-    "typecheck": "npm run build:shared && tsc -p apps/server/tsconfig.seed.json && tsc --noEmit -p apps/web && tsc --noEmit -p packages/scheduler",
+    "typecheck": "npm run build:packages && tsc -p apps/server/tsconfig.seed.json && tsc --noEmit -p apps/web && tsc --noEmit -p packages/scheduler",
     "lint": "eslint .",
-    "test": "npm run build:shared && vitest run",
-    "test:race": "npm run build:shared && node --import tsx scripts/race-test.mjs",
+    "test": "npm run build:packages && vitest run",
+    "test:race": "npm run build:packages && node --import tsx scripts/race-test.mjs",
     "test:e2e": "playwright test",
-    "build": "npm run build:shared && npm run build -w @letsplay/web && tsc -p apps/server",
+    "build": "npm run build:packages && npm run build -w @letsplay/web && tsc -p apps/server",
     "start": "node apps/server/dist/server.js",
     "db:setup": "node scripts/db.mjs setup",
     "db:reset": "node scripts/db.mjs reset",
@@ -27,7 +27,10 @@
     "check:unused": "knip",
     "format": "prettier --write .",
     "evidence:log": "node scripts/evidence-log.mjs",
-    "postinstall": "npm run generate"
+    "postinstall": "npm run generate",
+    "build:scheduler": "tsc -p packages/scheduler/tsconfig.build.json",
+    "build:packages": "npm run build:shared && npm run build:scheduler",
+    "demo:scheduler": "npm run build:scheduler && node scripts/scheduler-demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

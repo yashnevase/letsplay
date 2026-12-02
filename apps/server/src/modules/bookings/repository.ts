@@ -111,8 +111,17 @@ export function bookingRepository(db: Prisma.TransactionClient = prisma) {
         take: limit,
         select: { id: true },
       }),
-    async expire(now: Date, scope: { resourceId: string } | { ids: string[] }) {
-      const filter = "ids" in scope ? { id: { in: scope.ids } } : scope;
+    async expire(
+      now: Date,
+      scope:
+        { resourceId: string } | { resourceIds: string[] } | { ids: string[] },
+    ) {
+      const filter =
+        "ids" in scope
+          ? { id: { in: scope.ids } }
+          : "resourceIds" in scope
+            ? { resourceId: { in: scope.resourceIds } }
+            : scope;
       const result = await db.booking.updateMany({
         where: {
           ...filter,

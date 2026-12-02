@@ -5,6 +5,7 @@ import { AppError } from "../../lib/app-error";
 import { unitOfWork } from "../../lib/prisma";
 import type { PaymentProvider } from "../../lib/payments/provider";
 import { findOrder, paymentRef, type Order } from "./order-service";
+import type { PayableLock } from "./payable/repository";
 import { isPaymentUniqueConflict, paymentRepository } from "./repository";
 import { paymentResult } from "./result-service";
 import { processRefund } from "./refund-service";
@@ -94,6 +95,16 @@ async function applyResult(
   if (reason) await repo.queueRefund(order.id, order.amountPaise, reason);
 }
 
+async function settlementLock(order: Order): Promise<PayableLock> {
+  const { purpose, refId } = paymentRef(order);
+  if (purpose === "booking") return { purpose, refId };
+  // Resolve the immutable parent before the transaction so SQLite can start with a write.
+  const registration = await read.payable.registration(refId);
+  if (!registration)
+    throw new AppError("NOT_FOUND", 404, "Registration not found");
+  return { purpose, refId, tournamentId: registration.tournamentId };
+}
+
 async function settle(
   provider: PaymentProvider,
   original: Order,
@@ -106,9 +117,10 @@ async function settle(
       event.currency !== original.currency)
   )
     throw invalidProof();
+  const lock = await settlementLock(original);
   try {
     await transact(async (repo) => {
-      await repo.payable.lock(paymentRef(original));
+      await repo.payable.lock(lock);
       const order = await repo.order(original.providerOrderId);
       if (!order) throw invalidProof();
       if (

@@ -31,7 +31,9 @@ Run `npm run typecheck`, `npm run lint`, `npm run check:unused`, `npm test`, and
 
 With the repository's default PostgreSQL configuration, copy `.env.example` to `.env`, start the database, and run `npm run db:setup` before `npm run dev`. Setup applies the active migrations and seeds demo data locally. Run `npm run db:studio` to inspect the active database. `npm run db:reset` wipes and reseeds the configured local database when `NODE_ENV` is explicitly `development` or `test`.
 
-For an empty SQLite demo database, run `npm run db:switch -- sqlite`, set `DATABASE_PROVIDER=sqlite` and `DATABASE_URL=file:./dev.db` in `.env`, then run `npm run db:setup`. The file path is relative to `apps/server/prisma`. Before production, switch back with `npm run db:switch -- postgresql` and update both env values. The switch also accepts `mysql`. It regenerates the baseline and client without connecting to or copying any data. PostgreSQL and SQLite are integration-tested. MySQL validation and SQL generation have passed.
+For an empty SQLite demo database, run `npm run db:switch -- sqlite`, set `DATABASE_PROVIDER=sqlite` and `DATABASE_URL=file:./dev.db` in `.env`, then run `npm run db:setup`. The file path is relative to `apps/server/prisma`. Before production, switch back with `npm run db:switch -- postgresql` and update both env values. The switch also accepts `mysql`. It activates the matching migration history and rebuilds the client. `db:setup` applies migrations to the selected database. PostgreSQL and SQLite are integration-tested. MySQL has schema and SQL-generation coverage.
+
+Run `npm run demo:scheduler` to generate 120 round-robin fixtures, complete two rounds, close Court 2, and record the repair in [scheduler-demo.txt](docs/evidence/scheduler-demo.txt).
 
 Deploy with the migration history for the chosen engine. `NODE_ENV=production` makes `db:setup` migrate only. To run migrations on a remote development database, set `SEED_DEMO=false`. Once a database holds live data, a provider change requires a planned data migration.
 

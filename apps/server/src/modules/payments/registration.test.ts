@@ -18,6 +18,7 @@ it.runIf(requiresDatabase)(
           slug: f.catalog.venue.slug,
           name: "Payment fixture cup",
           format: "round_robin",
+          status: "registration_open",
           entryFeePaise: 45_000,
           maxTeamsCount: 4,
           registeredCount: 2,
@@ -73,5 +74,24 @@ it.runIf(requiresDatabase)(
       expect(
         await prisma.tournament.findUnique({ where: { id: tournament.id } }),
       ).toMatchObject({ registeredCount: 1 });
+
+      const closed = await registration("Closed entry");
+      const closedOrder = await f.order(closed.id, undefined, "registration");
+      await prisma.tournament.update({
+        where: { id: tournament.id },
+        data: { status: "scheduled", registeredCount: { increment: 1 } },
+      });
+      const closedProof = f.proof(closedOrder);
+      await f
+        .webhook(closedProof.rawBody, closedProof.webhookSignature)
+        .expect(200);
+      expect(
+        await prisma.registration.findUnique({ where: { id: closed.id } }),
+      ).toMatchObject({ status: "expired" });
+      expect(
+        await prisma.payment.findUnique({
+          where: { providerOrderId: closedOrder.orderId },
+        }),
+      ).toMatchObject({ status: "refunded" });
     }),
 );

@@ -45,11 +45,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:unused
-      - name: Activate and check the SQLite baseline
+      - name: Activate and check the SQLite migration history
         if: matrix.db == 'sqlite'
         run: |
           npm run db:switch -- sqlite
-          diff apps/server/prisma/baselines/sqlite/20261201000000_baseline/migration.sql apps/server/prisma/migrations/20261201000000_baseline/migration.sql
+          diff -r apps/server/prisma/baselines/sqlite apps/server/prisma/migrations
       - run: npm run db:setup
       - run: npm test
       - run: npm run test:race

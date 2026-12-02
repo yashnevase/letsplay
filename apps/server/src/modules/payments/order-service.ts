@@ -1,12 +1,14 @@
 /** Use a stable provider receipt per actor and key. Keep provider calls outside transactions. */
 import { PAYMENT_CURRENCY } from "../../constants/payment";
 import { BOOKING_STATUS } from "../../constants/booking";
+import { REGISTRATION_OPEN } from "../../constants/schedule";
 import { requireOwned } from "../../lib/ownership";
 import { AppError } from "../../lib/app-error";
 import { tokenHash } from "../../lib/credentials";
 import { unitOfWork } from "../../lib/prisma";
 import type { PaymentProvider } from "../../lib/payments/provider";
 import { isPaymentUniqueConflict, paymentRepository } from "./repository";
+import type { PayableLock } from "./payable/repository";
 import type { OrderInput } from "./schema";
 
 const read = paymentRepository();
@@ -49,7 +51,7 @@ async function payableState(
   input: OrderInput,
   userId: string,
   now: Date,
-) {
+): Promise<{ amountPaise: number; eligible: boolean; lock: PayableLock }> {
   const payable = repo.payable;
   if (input.purpose === "booking") {
     const booking = requireOwned(await payable.booking(input.refId), userId);
@@ -58,7 +60,11 @@ async function payableState(
       booking.holdExpiresAt !== null &&
       booking.holdExpiresAt > now &&
       booking.startsAt > now;
-    return { amountPaise: booking.amountPaise, eligible };
+    return {
+      amountPaise: booking.amountPaise,
+      eligible,
+      lock: { purpose: "booking", refId: booking.id },
+    };
   }
   const registration = requireOwned(
     await payable.registration(input.refId),
@@ -66,7 +72,14 @@ async function payableState(
   );
   return {
     amountPaise: registration.tournament.entryFeePaise,
+    lock: {
+      purpose: "registration",
+      refId: registration.id,
+      tournamentId: registration.tournamentId,
+    },
     eligible:
+      registration.tournament.status === REGISTRATION_OPEN &&
+      registration.tournament.deletedAt === null &&
       registration.status === "pending_payment" &&
       registration.expiresAt !== null &&
       registration.expiresAt > now,
@@ -101,7 +114,7 @@ export async function createPaymentOrder(
 ) {
   // Receipt generation is deterministic and includes only the actor and idempotency key.
   const receipt = tokenHash(JSON.stringify([userId, key]));
-  const { amountPaise, eligible } = await payableState(
+  const { amountPaise, eligible, lock } = await payableState(
     read,
     input,
     userId,
@@ -122,7 +135,7 @@ export async function createPaymentOrder(
   }
   try {
     return await transact(async (repo) => {
-      await repo.payable.lock(input);
+      await repo.payable.lock(lock);
       const previous = await repo.order(orderId);
       if (previous) return orderView(previous, input, userId);
       const current = await payableState(repo, input, userId, new Date());

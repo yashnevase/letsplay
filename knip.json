@@ -11,9 +11,6 @@
         "prisma/seed.ts",
         "prisma/**/*.test.ts"
       ]
-    },
-    "packages/scheduler": {
-      "entry": ["src/index.ts"]
     }
   },
   "ignoreExportsUsedInFile": true

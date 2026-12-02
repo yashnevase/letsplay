@@ -53,10 +53,14 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | GET | /manage/bookings?venue= | O/A | bookings for own venues |
 | POST/PATCH | /manage/tournaments, /:id | O | limit check |
 | POST | /manage/tournaments/:id/open-registration | O | |
-| POST | /manage/tournaments/:id/schedule/generate | O | draft + violations, never publishes |
-| POST | /manage/tournaments/:id/schedule/publish | O | validator gate in one txn |
-| POST | /manage/tournaments/:id/schedule/repair | O | `{disruption}` → diff `{moved[], unchanged, violations}` |
+| POST | /manage/tournaments/:id/schedule/generate | O/A | `{seed?}` → draft `{revision, schedule, warnings}` |
+| POST | /manage/tournaments/:id/schedule/publish | O/A | `{revision, schedule, disruption?}` → published `{revision, schedule, warnings}` |
+| POST | /manage/tournaments/:id/schedule/repair | O/A | `{seed?, disruption}` → draft `{revision, schedule, disruption, moved, unchanged, violations, warnings}` |
 | POST | /manage/matches/:id/result | O | completes tournament → achievements |
+
+Schedule placements and disruption windows use UTC milliseconds. Tournament start and end dates bound the eligible Asia/Kolkata calendar days, inclusive. `disruption` accepts `resourceBlackouts: [{resourceId, window: {start, end}}]` and `teamUnavailability: [{teamId, window: {start, end}}]`. Send the returned draft's `revision`, `schedule`, and any `disruption` to publish. Repair leaves the published matches and reservations in place. Its `violations` list contains the same soft warnings as `warnings` when repair succeeds.
+
+Publish requires pending registration payments to settle or reach their expiry before it validates the complete draft against current tournament facts. It replaces changed reservations in one transaction. A hard violation returns 409 `SCHEDULE_INVALID`. A competing draft or result returns 409 `CONFLICT` when its revision is stale. An occupied slot returns 409 `SLOT_TAKEN`, preserving the previous publication. Unsuccessful generation and repair return 409 `SCHEDULE_INFEASIBLE` with structured reasons.
 
 ## Player tournaments & community
 | POST | /tournaments/:id/register | U | `{teamName, unavailable[]}` → `pending_payment` (capacity reserved) |
