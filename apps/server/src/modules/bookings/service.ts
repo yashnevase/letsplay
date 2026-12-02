@@ -2,6 +2,7 @@
 import { env } from "../../config/env";
 import {
   BOOKING_STATUS,
+  HOST_BLOCK,
   HOLD_SWEEP_BATCH,
   PLAYER_BOOKING,
 } from "../../constants/booking";
@@ -25,6 +26,8 @@ export function createBookingService(clock = () => new Date()) {
   return {
     hold: (userId: string, input: HoldInput, key: string) =>
       createHold(userId, input, key, clock),
+    block: (ownerId: string, input: HoldInput, key: string) =>
+      createHold(ownerId, input, key, clock, HOST_BLOCK),
     /** Only call after trusted settlement. The player API cannot confirm its own hold. */
     confirm: (id: string) =>
       bookingTransaction(async (repo) => {

@@ -2,7 +2,11 @@
 import { confirmHeld } from "../../lib/booking-occupancy";
 import { queueCancellationRefunds } from "../../lib/refund-persistence";
 import { Prisma } from "@prisma/client";
-import { BOOKING_STATUS, PLAYER_BOOKING } from "../../constants/booking";
+import {
+  BOOKING_STATUS,
+  HOST_BLOCK,
+  PLAYER_BOOKING,
+} from "../../constants/booking";
 import { prisma } from "../../lib/prisma";
 
 const booking = {
@@ -21,12 +25,13 @@ const booking = {
 
 export function bookingRepository(db: Prisma.TransactionClient = prisma) {
   return {
-    resource: (id: string) =>
+    resource: (id: string, ownerId?: string) =>
       db.resource.findFirst({
         where: {
           id,
           isActive: true,
           venue: {
+            ownerId,
             status: "approved",
             deletedAt: null,
             city: { isActive: true },
@@ -49,7 +54,17 @@ export function bookingRepository(db: Prisma.TransactionClient = prisma) {
       }),
     byId: (id: string) =>
       db.booking.findUnique({ where: { id }, select: booking }),
-    async hold(
+    auditBlock: (actorId: string, entityId: string) =>
+      db.auditLog.create({
+        data: {
+          actorId,
+          entityId,
+          entityType: "booking",
+          action: "booking:host-block",
+          meta: {},
+        },
+      }),
+    async reserve(
       data: {
         userId: string;
         resourceId: string;
@@ -57,13 +72,15 @@ export function bookingRepository(db: Prisma.TransactionClient = prisma) {
         idempotencyKey: string;
         startsAt: Date;
         endsAt: Date;
-        holdExpiresAt: Date;
+        holdExpiresAt: Date | null;
+        kind: typeof PLAYER_BOOKING | typeof HOST_BLOCK;
+        status: string;
         amountPaise: number;
       },
       slots: Date[],
     ) {
       const result = await db.booking.create({
-        data: { ...data, kind: PLAYER_BOOKING, status: BOOKING_STATUS.held },
+        data,
         select: booking,
       });
       await db.bookingSlot.createMany({

@@ -111,6 +111,13 @@ export async function tournamentFixture(format = "round_robin") {
   async function cleanup() {
     await prisma.$transaction([
       prisma.auditLog.deleteMany({ where: { entityId: tournament.id } }),
+      prisma.auditLog.deleteMany({
+        where: { actorId: owner.id, entityType: "booking" },
+      }),
+      prisma.achievement.deleteMany({ where: { tournamentId: tournament.id } }),
+      prisma.payment.deleteMany({
+        where: { registration: { tournamentId: tournament.id } },
+      }),
       prisma.bookingSlot.deleteMany({
         where: { booking: { userId: owner.id } },
       }),

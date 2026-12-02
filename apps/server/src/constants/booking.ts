@@ -16,3 +16,4 @@ export const BOOKING_STATUS = {
 } as const;
 
 export const PLAYER_BOOKING = "player";
+export const HOST_BLOCK = "blocked_by_host";

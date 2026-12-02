@@ -14,6 +14,7 @@ export const holdInput = z
   })
   .strict();
 export type HoldInput = z.infer<typeof holdInput>;
+export const blockInput = holdInput.omit({ resourceId: true });
 export const idempotencyKey = z
   .string()
   .min(1)

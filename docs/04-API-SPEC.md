@@ -48,7 +48,7 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | POST/PATCH | /manage/venues, /manage/venues/:id | O | starts `pending`; limit check |
 | POST/PATCH | /manage/venues/:id/resources | O | price, hours, slot length |
 | POST | /manage/resources/:id/blackouts | O | returns impact preview for tournaments |
-| POST | /manage/resources/:id/blocks | O | walk-in/phone block: same booking service, `kind='blocked_by_host'`, same unique slot rows; 409 if taken |
+| POST | /manage/resources/:id/blocks | O | `{startsAt, endsAt}` as ISO instants. Creates a confirmed walk-in block on the owned court. Optional `Idempotency-Key`. A slot conflict returns 409 `SLOT_TAKEN`. |
 | DELETE | /manage/bookings/:id | O | release own block |
 | GET | /manage/bookings?venue= | O/A | bookings for own venues |
 | POST/PATCH | /manage/tournaments, /:id | O | limit check |
@@ -56,17 +56,21 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | POST | /manage/tournaments/:id/schedule/generate | O/A | `{seed?}` → draft `{revision, schedule, warnings}` |
 | POST | /manage/tournaments/:id/schedule/publish | O/A | `{revision, schedule, disruption?}` → published `{revision, schedule, warnings}` |
 | POST | /manage/tournaments/:id/schedule/repair | O/A | `{seed?, disruption}` → draft `{revision, schedule, disruption, moved, unchanged, violations, warnings}` |
-| POST | /manage/matches/:id/result | O | completes tournament → achievements |
+| POST | /manage/matches/:id/result | O/A | `{homeScore, awayScore}` records the result and returns the match and tournament status. Identical submissions replay successfully. |
 
 Schedule placements and disruption windows use UTC milliseconds. Tournament start and end dates bound the eligible Asia/Kolkata calendar days, inclusive. `disruption` accepts `resourceBlackouts: [{resourceId, window: {start, end}}]` and `teamUnavailability: [{teamId, window: {start, end}}]`. Send the returned draft's `revision`, `schedule`, and any `disruption` to publish. Repair leaves the published matches and reservations in place. Its `violations` list contains the same soft warnings as `warnings` when repair succeeds.
 
 Publish requires pending registration payments to settle or reach their expiry before it validates the complete draft against current tournament facts. It replaces changed reservations in one transaction. A hard violation returns 409 `SCHEDULE_INVALID`. A competing draft or result returns 409 `CONFLICT` when its revision is stale. An occupied slot returns 409 `SLOT_TAKEN`, preserving the previous publication. Unsuccessful generation and repair return 409 `SCHEDULE_INFEASIBLE` with structured reasons.
 
+Knockout results require a winner and populate the winner's next fixture. The last result completes the tournament and awards `tournament_winner` once per winning captain. Round robins rank by three points per win, one per draw, then score difference. Teams tied at the top share the award.
+
 ## Player tournaments & community
-| POST | /tournaments/:id/register | U | `{teamName, unavailable[]}` → `pending_payment` (capacity reserved) |
+| POST | /tournaments/:id/register | U | `{teamName, unavailable?: [{start, end}]}`. Free entries confirm immediately. Paid entries reserve capacity as `pending_payment` and return the registration ID for `/payments/order` with `purpose: "registration"`. |
 | POST | /lfg | U | |
 | POST | /lfg/:id/request | U | |
 | POST | /lfg/:id/requests/:userId/decision | U (author) | overfill-safe |
+
+Registration windows use UTC milliseconds. Private tournaments admit registration from their owner. Expired pending entries release capacity through the sweeper and on the next registration attempt. Resubmitting an expired entry under the same team name creates a fresh registration ID.
 
 ## Admin / Super admin (all audited)
 | GET | /admin/overview | A | counts, test revenue, conflicts avoided |
