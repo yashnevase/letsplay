@@ -6,6 +6,7 @@ export default defineConfig({
     include: [
       "apps/server/src/**/*.test.ts",
       "apps/server/prisma/**/*.test.ts",
+      "packages/scheduler/src/**/*.test.ts",
     ],
     setupFiles: ["tests/test-env.ts"],
   },

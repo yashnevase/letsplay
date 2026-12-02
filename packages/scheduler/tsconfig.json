@@ -4,7 +4,7 @@
     "module": "Node16",
     "rootDir": "src",
     "outDir": "dist",
-    "declaration": false
+    "declaration": true
   },
   "include": [
     "src"
