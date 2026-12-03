@@ -97,7 +97,11 @@ async function applyResult(
 
 async function settlementLock(order: Order): Promise<PayableLock> {
   const { purpose, refId } = paymentRef(order);
-  if (purpose === "booking") return { purpose, refId };
+  if (purpose === "booking") {
+    const booking = await read.payable.booking(refId);
+    if (!booking) throw new AppError("NOT_FOUND", 404, "Booking not found");
+    return { purpose, refId, resourceId: booking.resourceId };
+  }
   // Resolve the immutable parent before the transaction so SQLite can start with a write.
   const registration = await read.payable.registration(refId);
   if (!registration)

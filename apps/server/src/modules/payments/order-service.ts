@@ -46,6 +46,23 @@ export async function findOrder(
   return order;
 }
 
+function eligibleBooking(
+  booking: NonNullable<Awaited<ReturnType<typeof read.payable.booking>>>,
+  now: Date,
+) {
+  const { resource } = booking;
+  return (
+    resource.isActive &&
+    resource.venue.status === "approved" &&
+    resource.venue.deletedAt === null &&
+    resource.venue.city.isActive &&
+    booking.status === BOOKING_STATUS.held &&
+    booking.holdExpiresAt !== null &&
+    booking.holdExpiresAt > now &&
+    booking.startsAt > now
+  );
+}
+
 async function payableState(
   repo: typeof read,
   input: OrderInput,
@@ -55,15 +72,14 @@ async function payableState(
   const payable = repo.payable;
   if (input.purpose === "booking") {
     const booking = requireOwned(await payable.booking(input.refId), userId);
-    const eligible =
-      booking.status === BOOKING_STATUS.held &&
-      booking.holdExpiresAt !== null &&
-      booking.holdExpiresAt > now &&
-      booking.startsAt > now;
     return {
       amountPaise: booking.amountPaise,
-      eligible,
-      lock: { purpose: "booking", refId: booking.id },
+      eligible: eligibleBooking(booking, now),
+      lock: {
+        purpose: "booking",
+        refId: booking.id,
+        resourceId: booking.resourceId,
+      },
     };
   }
   const registration = requireOwned(

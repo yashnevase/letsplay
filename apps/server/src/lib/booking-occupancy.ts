@@ -2,6 +2,19 @@
 import { BOOKING_STATUS } from "../constants/booking";
 import type { DatabaseTransaction } from "./prisma";
 
+const bookableResource = {
+  isActive: true,
+  venue: { status: "approved", deletedAt: null, city: { isActive: true } },
+} as const;
+
+/** Lock the venue first so status changes cannot overtake a reservation write. */
+export function lockBookingVenue(db: DatabaseTransaction, resourceId: string) {
+  return db.venue.updateMany({
+    where: { resources: { some: { id: resourceId } } },
+    data: { ratingCount: { increment: 0 } },
+  });
+}
+
 /** Each caller samples the clock only after acquiring the booking lock. */
 export function confirmHeld(db: DatabaseTransaction, id: string, now: Date) {
   return db.booking.updateMany({
@@ -10,6 +23,7 @@ export function confirmHeld(db: DatabaseTransaction, id: string, now: Date) {
       status: BOOKING_STATUS.held,
       holdExpiresAt: { gt: now },
       startsAt: { gt: now },
+      resource: bookableResource,
     },
     data: { status: BOOKING_STATUS.confirmed },
   });
@@ -25,7 +39,11 @@ export async function expireUnpayableHold(
     where: {
       id,
       status: BOOKING_STATUS.held,
-      OR: [{ holdExpiresAt: { lte: now } }, { startsAt: { lte: now } }],
+      OR: [
+        { holdExpiresAt: { lte: now } },
+        { startsAt: { lte: now } },
+        { resource: { isNot: bookableResource } },
+      ],
     },
     data: { status: BOOKING_STATUS.expired },
   });

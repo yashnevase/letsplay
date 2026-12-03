@@ -4,12 +4,13 @@ import { REGISTRATION_OPEN } from "../../../constants/schedule";
 import {
   confirmHeld,
   expireUnpayableHold,
+  lockBookingVenue,
 } from "../../../lib/booking-occupancy";
 import type { DatabaseTransaction } from "../../../lib/prisma";
 
 const pending = "pending_payment";
 export type PayableLock =
-  | { purpose: "booking"; refId: string }
+  | { purpose: "booking"; refId: string; resourceId: string }
   | { purpose: "registration"; refId: string; tournamentId: string };
 
 const openTournament = { status: REGISTRATION_OPEN, deletedAt: null };
@@ -18,6 +19,7 @@ export function payableRepository(db: DatabaseTransaction) {
   return {
     lock: async (target: PayableLock) => {
       if (target.purpose === "booking") {
+        await lockBookingVenue(db, target.resourceId);
         await db.booking.updateMany({
           where: { id: target.refId },
           data: { amountPaise: { increment: 0 } },
@@ -39,12 +41,25 @@ export function payableRepository(db: DatabaseTransaction) {
         where: { id },
         select: {
           id: true,
+          resourceId: true,
           status: true,
           startsAt: true,
           holdExpiresAt: true,
           userId: true,
           amountPaise: true,
           code: true,
+          resource: {
+            select: {
+              isActive: true,
+              venue: {
+                select: {
+                  status: true,
+                  deletedAt: true,
+                  city: { select: { isActive: true } },
+                },
+              },
+            },
+          },
           user: { select: { email: true } },
         },
       }),

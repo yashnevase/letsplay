@@ -1,5 +1,5 @@
 /** Keep conditional writes and the database slot constraint in one persistence boundary. */
-import { confirmHeld } from "../../lib/booking-occupancy";
+import { confirmHeld, lockBookingVenue } from "../../lib/booking-occupancy";
 import { queueCancellationRefunds } from "../../lib/refund-persistence";
 import { Prisma } from "@prisma/client";
 import {
@@ -25,6 +25,7 @@ const booking = {
 
 export function bookingRepository(db: Prisma.TransactionClient = prisma) {
   return {
+    lockVenue: (resourceId: string) => lockBookingVenue(db, resourceId),
     resource: (id: string, ownerId?: string) =>
       db.resource.findFirst({
         where: {

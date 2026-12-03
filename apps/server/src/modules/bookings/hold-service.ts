@@ -47,6 +47,7 @@ export async function createHold(
   if (previous) return replay(previous, input, kind);
   try {
     return await bookingTransaction(async (repo) => {
+      await repo.lockVenue(input.resourceId);
       await repo.expire(clock(), { resourceId: input.resourceId });
       const resource = await repo.resource(
         input.resourceId,
