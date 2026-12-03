@@ -1,5 +1,5 @@
 /** Fetch each fixed rail with bounded queries and public visibility predicates. */
-import { prisma } from "../../lib/prisma";
+import type { DatabaseTransaction } from "../../lib/prisma";
 import {
   gameSelect,
   openGames,
@@ -22,7 +22,7 @@ const venue = {
   ratingAvg: true,
   city: { select: { slug: true, name: true } },
 } as const;
-export async function homeRails(now: Date) {
+async function homeRails(prisma: DatabaseTransaction, now: Date) {
   const [
     banners,
     trendingVenues,
@@ -107,7 +107,12 @@ export async function homeRails(now: Date) {
     ),
   };
 }
-export async function eveningInventory(start: Date, end: Date, now: Date) {
+async function eveningInventory(
+  prisma: DatabaseTransaction,
+  start: Date,
+  end: Date,
+  now: Date,
+) {
   const resources = await prisma.resource.findMany({
     where: { isActive: true, venue: publicVenue },
     take: 32,
@@ -140,4 +145,12 @@ export async function eveningInventory(start: Date, end: Date, now: Date) {
     select: { resourceId: true, slotStart: true },
   });
   return { resources, occupied };
+}
+
+export function homeRepository(db: DatabaseTransaction) {
+  return {
+    rails: (now: Date) => homeRails(db, now),
+    inventory: (start: Date, end: Date, now: Date) =>
+      eveningInventory(db, start, end, now),
+  };
 }

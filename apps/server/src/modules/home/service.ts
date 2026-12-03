@@ -1,5 +1,6 @@
 /** Cache the fixed discovery snapshot while keeping occupancy writes independent. */
 import { createCache } from "../../lib/cache";
+import { unitOfWork } from "../../lib/prisma";
 import {
   LOCAL_DAY_MS,
   localDateAt,
@@ -8,19 +9,20 @@ import {
   slotPrice,
 } from "../../lib/slot-grid";
 import { MINUTE_MS } from "../../constants/discovery";
-import { eveningInventory, homeRails } from "./repository";
+import { homeRepository } from "./repository";
+const readHome = unitOfWork(homeRepository);
+type Inventory = Awaited<
+  ReturnType<ReturnType<typeof homeRepository>["inventory"]>
+>;
 const eveningMinute = 18 * 60;
 const railLimit = 8;
 const homeTtl = 30_000;
-async function tonight(now: Date) {
-  const midnight = localMidnight(localDateAt(now.getTime()));
-  const evening = midnight + eveningMinute * MINUTE_MS;
+function tonight(
+  now: Date,
+  midnight: number,
+  { resources, occupied }: Inventory,
+) {
   const end = midnight + LOCAL_DAY_MS;
-  const { resources, occupied } = await eveningInventory(
-    new Date(evening),
-    new Date(end),
-    now,
-  );
   const taken = new Set(
     occupied.map((row) => row.resourceId + ":" + row.slotStart.getTime()),
   );
@@ -61,8 +63,20 @@ async function tonight(now: Date) {
 }
 async function load() {
   const now = new Date();
-  const [rails, slots] = await Promise.all([homeRails(now), tonight(now)]);
-  return { ...rails, tonight: slots };
+  const midnight = localMidnight(localDateAt(now.getTime()));
+  // These bounded reads share one connection so a cold rail cannot fill the pool.
+  const [rails, inventory] = await readHome(
+    async (repo) =>
+      [
+        await repo.rails(now),
+        await repo.inventory(
+          new Date(midnight + eveningMinute * MINUTE_MS),
+          new Date(midnight + LOCAL_DAY_MS),
+          now,
+        ),
+      ] as const,
+  );
+  return { ...rails, tonight: tonight(now, midnight, inventory) };
 }
 const cache = createCache<Awaited<ReturnType<typeof load>>>(2);
 let version = 0;
