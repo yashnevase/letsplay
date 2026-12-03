@@ -50,6 +50,7 @@ Publish requires zero hard violations. Soft violations are returned as warnings.
 |---|---|
 | Two users take same slot | second gets 409 + 3 nearest alternatives |
 | Pay after hold expiry | payment recorded, booking stays expired, one durable test-refund request is retried outside the settlement transaction, clear message |
+| Venue suspended during checkout | New payment orders fail. A verified capture after suspension expires the hold, releases its slots, and queues a test refund. |
 | Webhook duplicates / reorders | idempotent by event id + monotonic status |
 | SMTP down | mail stays in `email_outbox`, retried with backoff; request unaffected |
 | DB cold start | one retry; UI skeleton; README notes warm-up |
@@ -59,7 +60,7 @@ Publish requires zero hard violations. Soft violations are returned as warnings.
 | Cache stale | at worst a 409 with alternatives; never a double booking |
 
 ## 6. Scale story
-See `10-ARCHITECTURE-STANDARDS.md` §7. Deliberately not added: Redis, queues, microservices (no measured need; interfaces make them a drop-in; triggers in ADR-0003).
+See `10-ARCHITECTURE-STANDARDS.md` §7. The saved local PostgreSQL EXPLAIN plans cover the slot grid and venue search. The PostgreSQL and SQLite races verify uniqueness under contention. The free-tier latency and concurrency targets remain unmeasured. ADR-0003 records the thresholds for revisiting caches and queues.
 
 ## 7. ADRs (pre-written as accepted in `docs/adr/`, Codex verifies and extends)
 0001 modular monolith · 0002 portable slot-unit uniqueness · 0003 no Redis/queue yet · 0004 payment provider interface · 0005 pure scheduler + independent validator · 0006 JWT + rotating refresh + CSRF · 0007 Prisma behind repositories, provider switch · 0008 SEO via head injection + slugs · 0009 permission-based RBAC with organizer limits.

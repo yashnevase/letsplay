@@ -84,16 +84,16 @@ Reserve organizer quota with a portable atomic conditional write to a per-organi
 
 ## 7. Performance and scale techniques (claim only what you measure)
 1. **Indexes** for every list/filter path (see data model); `EXPLAIN` the slot-grid and venue-search queries and save output in evidence.
-2. **Cursor pagination + infinite scroll rails** on home; virtualised long lists in admin.
-3. **Cache interface** (`lib/cache.ts`: `get/set/del/wrap(key, ttl, fn)`): in-memory LRU now, Redis adapter later without touching callers. Cache is advisory — never used for write decisions. Targets: home rails 30 s, venue list 15 s, slot grid 3 s.
-4. **HTTP caching:** `ETag` + `Cache-Control: public, max-age=…, stale-while-revalidate` on public GETs; gzip/brotli; immutable hashed assets with 1-year cache.
+2. **Bounded reads.** Home uses fixed, bounded rails. Public and admin listings use cursor pagination where specified. List virtualisation remains a performance target.
+3. **Cache interface** (`lib/cache.ts`, with `get`, `set`, `del`, and `wrap`). The in-memory LRU coalesces concurrent misses for the same key within each process. Cache is advisory. Home rails use a 30 s TTL and the slot grid uses 3 s. Venue catalog responses use HTTP caching.
+4. **HTTP caching.** Public catalog responses use ETags and a short freshness window. The slot grid requires HTTP revalidation on every request so clients cannot extend its 3 s server TTL. Compression and one-year immutable asset caching remain deployment targets.
 5. **Single-query reads:** slot grid = one query per resource/day; venue cards use selected columns + counts, no N+1 (repository tests assert query counts on hot paths).
-6. **Write contention is per slot, not global** (unique `(resource_id, slot_start)` rows).
-7. **Connection budget:** pool ≈10/instance, statement timeout, no transaction across network calls (payments, SMTP).
+6. **Slot uniqueness and moderation.** The unique `(resource_id, slot_start)` key enforces occupancy. New holds, booking payments and tournament publication also coordinate with moderation at the venue row. Writes for distinct slots at the same venue can therefore wait on that shared row.
+7. **Connection budget.** `DB_POOL_MAX` defaults to 10 per Prisma client on PostgreSQL and MySQL. An explicit `connection_limit` on `DATABASE_URL` takes precedence. Configure statement timeouts at the database or pooler when deploying. Payment and SMTP network calls stay outside database transactions.
 8. **Async side effects** via `email_outbox` rows + job, so a slow SMTP never blocks a request or loses a mail.
 9. **Jobs are multi-instance safe.** Workers claim due pending rows or expired sending leases with a conditional update. Only the current claim token may finalize a row. Expired claims can be retried after restart. SMTP delivery is at least once and can duplicate a message if the worker crashes after SMTP accepts it.
 10. **Front end:** route-level code splitting, image `srcset`/lazy, skeletons, optimistic UI where safe, React Query `staleTime` per query type, prefetch on hover/in-view, no layout shift.
-11. **Observability:** `/healthz` (db ping, version, uptime), `/readyz`, request-duration + counters (holds, conflicts, payments) logged and exposed at `/internal/metrics` (admin-only or token).
+11. **Observability.** `/healthz` reports database state, version and uptime. `/readyz` checks readiness. Request durations are logged. An authenticated `/internal/metrics` endpoint and business counters remain operational targets.
 12. **Revisit triggers** (written in ADR-0003): sustained read p95 > 300 ms after indexes+cache → Redis cache adapter; > 50 writes/s on bookings or email fan-out > 1k/min → real queue; multi-region → read replicas.
 
 ## 8. SEO, URLs and sharing

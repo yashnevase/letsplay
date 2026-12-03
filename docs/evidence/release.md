@@ -30,3 +30,13 @@ The QA agent added the administrative role matrix and access-token rejection che
 `npm test` passed 78 tests in 30 files on PostgreSQL (23.14 s) and SQLite (30.90 s). The final Chromium suite passed seven tests with two workers (12.4 s). The opt-in regression and two screenshot capture jobs were skipped. The opt-in regression failed at its expected assertion when run separately. Typecheck, lint, Knip, and the build passed. No application code changed.
 
 To reproduce finding 24, set `RUN_KNOWN_REGRESSIONS=true` in the environment and run `npm run test:e2e -- --workers=1 known-regressions.spec.ts` with a seeded test database.
+
+## Security and architecture review on 2026-12-03
+
+- PostgreSQL passed 90 tests across 36 files in 31.34 s with four test workers. SQLite passed 89 in 36.53 s and skipped the PostgreSQL-specific publication race.
+- PostgreSQL and SQLite each passed five 20-buyer booking races. Every round returned one `201`, nineteen `409 SLOT_TAKEN` responses, one active booking, and one slot row.
+- Typecheck, lint, Knip and the production build passed. The metadata regression measures one SQL statement for a populated tournament's head (seven before the fix).
+- Chromium passed seven journeys in 17.3 s with two workers. The known checkout countdown regression and two optional screenshot jobs were skipped.
+- The load harness separates throttle responses and success latency. Its loopback fixture test does not establish deployed capacity or latency.
+
+The individual fixes and regressions are listed in [review findings](review-findings.md).

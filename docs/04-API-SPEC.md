@@ -49,7 +49,7 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | POST/PATCH | /manage/venues/:id/resources | O | price, hours, slot length |
 | POST | /manage/resources/:id/blackouts | O | returns impact preview for tournaments |
 | POST | /manage/resources/:id/blocks | O | `{startsAt, endsAt}` as ISO instants. Creates a confirmed walk-in block on the owned court. Optional `Idempotency-Key`. A slot conflict returns 409 `SLOT_TAKEN`. |
-| DELETE | /manage/bookings/:id | O | release own block |
+| DELETE | /manage/bookings/:id | O | Release an upcoming block at a venue the organizer owns. Replays return the cancelled booking. Other venues and non-block bookings return 404. |
 | GET | /manage/bookings?venue= | O/A | bookings for own venues |
 | POST/PATCH | /manage/tournaments, /:id | O | limit check |
 | POST | /manage/tournaments/:id/open-registration | O | |
@@ -92,4 +92,4 @@ Announcement scope and target are set at creation. Edit the title, body, pin, or
 `/favorites/*`, `/venues/:id/reviews`, `/me/notifications*`, `/admin/home-sections`, `/admin/settings`, `/admin/sports|cities` CRUD (v1 seeds them), coupons, slug-history redirects. `GET /home` in v1 returns a fixed set of rails (banners, tonight, trending venues, upcoming tournaments, open games).
 
 ## Ops
-`POST /client-errors` (G, rate limited, sanitized browser error reports → logged with `source:client`) · `GET /healthz` → `{status, db, version, uptime}` · `GET /readyz` · `GET /internal/metrics` (admin/token).
+`POST /client-errors` accepts rate-limited guest diagnostics and logs them with `source:client`. `GET /healthz` returns `{status, db, version, uptime}` and `GET /readyz` checks readiness. An authenticated `/internal/metrics` route remains planned.

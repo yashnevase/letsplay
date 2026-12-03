@@ -72,3 +72,9 @@
 - Why this model/effort: -
 - Tests: 78 tests per database, five 20-buyer race rounds per database, seven Chromium journeys and one opt-in failing regression. Typecheck, lint, Knip and build passed.  | Commit: 8f34146
 - Outcome: Checked 100 administrative role outcomes plus 30 validation and CSRF outcomes. Added the full signup-to-ticket and 16-team court-closure journeys. Reproduced the stale checkout hold clock after confirmation and left the regression open. No application code changed.
+## 2026-12-03T11:22:17.902Z — Review security, architecture and scalability
+- Phase: 12  | Agent: lead, security (read-only, high), architect (read-only, high)  | Skill: rbac-security, system-design-review, backend-architecture, debugging, test-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 90 PostgreSQL, 89 SQLite plus one PostgreSQL-only race skipped, five booking contention rounds per database, seven Chromium journeys, typecheck, lint, Knip and build passed.  | Commit: d000e8e
+- Outcome: No new high findings. Fixed eight medium findings in separate commits with regressions. Recorded the lower-priority layer and naming drift and distinguished measured local workload from deployment targets.
