@@ -39,7 +39,6 @@ async function commitDraft(
     const lock = await repo.lock(id, ownerId);
     if (!lock.count)
       throw new AppError("NOT_FOUND", 404, "Tournament not found");
-    const now = new Date();
     const current = await loadTournament(repo, id, ownerId);
     if (scheduleRevision(current) !== input.revision)
       throw new AppError(
@@ -47,6 +46,12 @@ async function commitDraft(
         409,
         "Published schedule changed. Create a new draft.",
       );
+    await repo.lockPublicationVenues(
+      [...new Set(input.schedule.map((match) => match.resourceId))],
+      current.ownerId,
+      current.venueId,
+    );
+    const now = new Date();
     // A late registration payment must not add an entrant after the schedule is published.
     if (await repo.pendingRegistration(id, now))
       throw new AppError(

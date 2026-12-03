@@ -8,6 +8,7 @@ import {
   TOURNAMENT_MATCH,
 } from "../../constants/schedule";
 import { prisma } from "../../lib/prisma";
+import { publicationVenueRepository } from "./venues/repository";
 import {
   bookingConflict,
   bookingRepository,
@@ -33,6 +34,7 @@ const matchFields = {
 
 export function scheduleRepository(db: Prisma.TransactionClient = prisma) {
   return {
+    ...publicationVenueRepository(db),
     lock: (id: string, ownerId?: string) =>
       db.tournament.updateMany({
         where: { id, ownerId, deletedAt: null },
