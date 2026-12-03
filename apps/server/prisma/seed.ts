@@ -2,8 +2,9 @@
 import { isLocalDatabase } from "./local-database.cjs";
 import { env } from "../src/config/env";
 import { prisma } from "../src/lib/prisma";
+import { seedReference } from "./reference-data";
 import { nextDemoEvening, seedBookings, seedTournament } from "./seed/activity";
-import { referenceId, seedCatalog, seedReference } from "./seed/catalog";
+import { referenceId, seedCatalog } from "./seed/catalog";
 import { seedCommunity } from "./seed/community";
 import { prepareAccounts, seedIdentity } from "./seed/identity";
 

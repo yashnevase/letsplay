@@ -3,8 +3,8 @@ name: ci
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+  workflow_call:
 
 jobs:
   verify:
@@ -101,3 +101,56 @@ jobs:
           path: |
             playwright-report/
             test-results/
+
+  production-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: letsplay_release
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: production
+      DATABASE_PROVIDER: postgresql
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/letsplay_release
+      APP_BASE_URL: https://release-fixture.invalid
+      JWT_ACCESS_SECRET: release-fixture-only-jwt-signing-secret
+      PAYMENT_WEBHOOK_SECRET: release-fixture-only-payment-signing-secret
+      HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npm run build
+      - run: npx --no-install prisma migrate deploy --schema apps/server/prisma/schema.prisma
+      - name: Verify production initialization is idempotent and creates no demo records
+        run: |
+          npm run db:reference
+          npm run db:reference
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { PrismaClient, Prisma } from '@prisma/client';
+          const db = new PrismaClient();
+          try {
+            for (const { name } of Prisma.dmmf.datamodel.models) {
+              const delegate = db[name[0].toLowerCase() + name.slice(1)];
+              assert.equal(await delegate.count(), { City: 3, Sport: 6 }[name] ?? 0, name);
+            }
+          } finally {
+            await db.$disconnect();
+          }
+          JS
+      - name: Smoke the production build against reference-only data
+        run: |
+          node apps/server/dist/server.js &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          npm run smoke -- http://127.0.0.1:3000 "v$(node -p 'require("./package.json").version')"

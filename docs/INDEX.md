@@ -13,6 +13,7 @@
 | Prompts to paste | `06-CODEX-PROMPTS.md` |
 | How to run Codex, avoid drift, win points | `12-OPERATING-GUIDE.md` |
 | Tests | `08-TEST-PLAN.md` |
+| Production deployment and smoke checks | `13-RELEASE.md` |
 | Demo and submission | `09-DEMO-AND-SUBMISSION.md` |
 | Rubric strategy | `00-JUDGING-STRATEGY.md` |
 | Decisions | `adr/` · Evidence: `evidence/` · Links: `RESOURCES.md` |

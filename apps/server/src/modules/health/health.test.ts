@@ -18,7 +18,7 @@ describe("foundation HTTP", () => {
     expect(health.body.data).toMatchObject({
       status: "ok",
       db: "up",
-      version: "0.1.0",
+      version: "1.0.0",
     });
     await request(app).get("/readyz").expect(200);
     await request(app).get("/healthz?unexpected=1").expect(400);

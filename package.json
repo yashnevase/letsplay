@@ -1,6 +1,6 @@
 {
   "name": "letsplay",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "engines": {
     "node": "22.x"
@@ -20,7 +20,9 @@
     "test:e2e": "playwright test",
     "build": "npm run build:packages && npm run build -w @letsplay/web && tsc -p apps/server",
     "start": "node apps/server/dist/server.js",
+    "smoke": "node scripts/smoke.mjs",
     "db:setup": "node scripts/db.mjs setup",
+    "db:reference": "node --import tsx apps/server/prisma/seed-reference.ts",
     "db:reset": "node scripts/db.mjs reset",
     "db:switch": "node scripts/db.mjs switch",
     "db:studio": "node scripts/db.mjs studio",

@@ -1,6 +1,12 @@
 # LetsPlay
 
-LetsPlay is a sports booking and tournament platform. The current build includes the web shell, API infrastructure, v1 database schema, and local demo data.
+LetsPlay helps players find courts, book slots, and join tournaments. Guests can browse venues, fixtures, and available slots before creating an account.
+
+## Guest access
+
+The live guest URL is pending production provisioning. Published release notes include the verified guest URL when a deployment passes its smoke checks. Sign-up is only needed to take actions such as booking or joining a tournament. [GitHub releases](https://github.com/yashnevase/letsplay/releases)
+
+On hosts that sleep after idle periods, the first page load can take longer while the service starts. Wait for `/healthz` to report `db: up`, then reload the guest page.
 
 ## Run locally
 
@@ -35,7 +41,7 @@ For an empty SQLite demo database, run `npm run db:switch -- sqlite`, set `DATAB
 
 Run `npm run demo:scheduler` to generate 120 round-robin fixtures, complete two rounds, close Court 2, and record the repair in [scheduler-demo.txt](docs/evidence/scheduler-demo.txt).
 
-Deploy with the migration history for the chosen engine. `NODE_ENV=production` makes `db:setup` migrate only. To run migrations on a remote development database, set `SEED_DEMO=false`. Once a database holds live data, a provider change requires a planned data migration.
+The production release runs `prisma migrate deploy`. Initialize the city and sport catalog separately with `npm run db:reference`. The command is safe to repeat and creates no user, venue, or transaction fixtures. `db:setup` in production migrates the database. To run migrations on a remote development database, set `SEED_DEMO=false`. A provider change after launch requires a planned data migration. [Production release runbook](docs/13-RELEASE.md)
 
 ### Local demo accounts
 

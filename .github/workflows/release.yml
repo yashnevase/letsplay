@@ -1,0 +1,90 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: letsplay-production-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  prepare:
+    needs: verify
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.target.outputs.configured }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check tag and deployment target
+        id: target
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          RELEASE_ROOT: ${{ vars.PRODUCTION_RELEASE_ROOT }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          if [[ -z "$PRODUCTION_URL" || -z "$RELEASE_ROOT" ]]; then
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+            echo 'CI verified the tag. Production URL or release root is missing. Deployment was skipped.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node -e 'const u = new URL(process.env.PRODUCTION_URL); if (u.protocol !== "https:" || u.href !== u.origin + "/") process.exit(1)'
+          echo 'configured=true' >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: prepare
+    if: needs.prepare.outputs.configured == 'true'
+    runs-on: [self-hosted, linux, letsplay-production]
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, migrate and deploy the tag
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          RELEASE_ROOT: ${{ vars.PRODUCTION_RELEASE_ROOT }}
+        run: bash scripts/deploy-release.sh "$RELEASE_ROOT" "$GITHUB_REF_NAME" "$PRODUCTION_URL"
+
+  publish:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the public guest URL from outside the host
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: npm run smoke -- "$PRODUCTION_URL" "$GITHUB_REF_NAME"
+      - name: Publish release after a public smoke check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            exit 0
+          fi
+          notes="Guest site: $PRODUCTION_URL"
+          notes+=$'\n'
+          notes+="CI and deploy: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes "$notes"

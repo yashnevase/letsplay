@@ -9,6 +9,7 @@
         "src/lib/{cache,slug}.ts",
         "src/**/*.test.ts",
         "prisma/seed.ts",
+        "prisma/seed-reference.ts",
         "prisma/**/*.test.ts"
       ]
     }
