@@ -23,6 +23,8 @@
 | 19 | Security agent, community phase | Medium | `apps/server/src/modules/editorial/service.ts` | Venue and tournament owners could edit staff-authored notices on their targets. | Require both target ownership and authorship on owner edits. | `apps/server/src/modules/editorial/editorial.test.ts` |
 | 20 | Security agent, community phase | Medium | `apps/server/src/modules/admin/service.ts` | Account moderation left cached home data for disabled authors in the local cache. | Invalidate the home snapshot after committing the change. | Account moderation and home integration checks |
 | 21 | Security agent, community phase | Low | `apps/server/src/modules/community/schema.ts` | Public LFG notes accepted ordinary phone numbers and email addresses. | Reject common direct-contact formats in public notes. | LFG post validation |
+| 22 | Security agent, web phase | Medium | `apps/web/src/lib/api.ts` | Tabs could race rotating refresh cookies, and logout could fail with an expired access token. | Share a nonsecret generation marker under a Web Lock. Allow logout to refresh and retry once. | Security follow-up |
+| 23 | Security agent, web phase | Medium | `apps/server/src/seo/metadata.ts` | New deep links lacked public metadata matching and private ticket exclusions. | Register public paths with visibility checks and mark ticket and organizer pages noindex. | Browser navigation checks |
 
 ## Gaps / accepted risks
 

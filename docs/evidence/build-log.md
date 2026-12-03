@@ -60,3 +60,9 @@
 - Why this model/effort: -
 - Tests: 71 tests on PostgreSQL and 71 on SQLite, five Chromium journeys, typecheck, lint, Knip and production build passed.  | Commit: 27295d1
 - Outcome: Two LFG accept requests produced one winner for the final place. Verified private announcement exclusions, staff role gates, old-session revocation, editorial patches and audit writes. Home uses a 30-second advisory snapshot. SQLite file workers are capped to avoid unrelated write contention while in-test races stay parallel. No high findings in security review.
+## 2026-12-03T03:50:57.966Z — Build responsive web journeys and capture screen evidence
+- Phase: 10  | Agent: lead, security (read-only, high)  | Skill: ui-design-system, test-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 72 tests passed on each of PostgreSQL and SQLite. Five Chromium journeys and two screen capture runs passed. Typecheck, lint, Knip and build passed.  | Commit: ecbad02
+- Outcome: Captured 46 screenshots covering 23 views at 390 and 1440 pixels. Added browser CSRF and coordinated silent refresh, owner-scoped receipts, responsive booking and admin flows. Verified screenshot widths and fixed mobile rail overflow. Read-only security follow-up found no high findings. Lighthouse scores remain unmeasured.
