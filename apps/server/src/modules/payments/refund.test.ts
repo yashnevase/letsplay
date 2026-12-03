@@ -46,11 +46,10 @@ it.runIf(requiresDatabase)(
       expect(
         await prisma.bookingSlot.count({ where: { bookingId: booking.id } }),
       ).toBe(0);
-      expect(
-        await prisma.refund.findMany({
-          where: { payment: { bookingId: booking.id } },
-        }),
-      ).toMatchObject([
+      const refunds = await prisma.refund.findMany({
+        where: { payment: { bookingId: booking.id } },
+      });
+      expect(refunds).toMatchObject([
         {
           amountPaise: order.amountPaise,
           status: "succeeded",
@@ -62,6 +61,22 @@ it.runIf(requiresDatabase)(
           where: { to: f.owner.email, template: "booking_confirmation" },
         }),
       ).toBe(0);
+      const refund = refunds[0]!;
+      expect(
+        await prisma.auditLog.findMany({
+          where: { entityId: refund.id, action: "payment:refund" },
+        }),
+      ).toMatchObject([
+        {
+          actorId: null,
+          entityType: "refund",
+          meta: {
+            paymentId: refund.paymentId,
+            amountPaise: refund.amountPaise,
+            reason: "HOLD_EXPIRED",
+          },
+        },
+      ]);
     }),
 );
 

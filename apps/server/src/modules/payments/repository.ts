@@ -73,6 +73,7 @@ export function paymentRepository(db: Prisma.TransactionClient = prisma) {
           id: true,
           status: true,
           amountPaise: true,
+          reason: true,
           payment: {
             select: {
               id: true,
@@ -106,6 +107,20 @@ export function paymentRepository(db: Prisma.TransactionClient = prisma) {
       db.payment.updateMany({
         where: { id, status: PAYMENT.paid },
         data: { status: PAYMENT.refunded },
+      }),
+    auditRefund: (
+      id: string,
+      paymentId: string,
+      amountPaise: number,
+      reason: string,
+    ) =>
+      db.auditLog.create({
+        data: {
+          entityId: id,
+          entityType: "refund",
+          action: "payment:refund",
+          meta: { paymentId, amountPaise, reason },
+        },
       }),
     confirmEmail: (to: string, code: string) =>
       db.emailOutbox.create({

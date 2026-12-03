@@ -93,7 +93,17 @@ export async function paymentFixture() {
   }
 
   async function cleanup() {
+    const refunds = await prisma.refund.findMany({
+      where: { payment: { userId: owner.id } },
+      select: { id: true },
+    });
     await prisma.$transaction([
+      prisma.auditLog.deleteMany({
+        where: {
+          entityType: "refund",
+          entityId: { in: refunds.map(({ id }) => id) },
+        },
+      }),
       prisma.paymentEvent.deleteMany({
         where: { eventId: { in: [...events] } },
       }),

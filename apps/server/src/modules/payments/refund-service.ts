@@ -28,7 +28,15 @@ export async function processRefund(provider: PaymentProvider, id: string) {
     });
     await transact(async (repo) => {
       const changed = await repo.completeRefund(refund.id, result.refundId);
-      if (changed.count) await repo.markRefunded(payment.id);
+      if (changed.count) {
+        await repo.markRefunded(payment.id);
+        await repo.auditRefund(
+          refund.id,
+          payment.id,
+          refund.amountPaise,
+          refund.reason,
+        );
+      }
     });
   } catch {
     await read.deferRefund(id);
