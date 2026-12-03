@@ -25,6 +25,7 @@
 | 21 | Security agent, community phase | Low | `apps/server/src/modules/community/schema.ts` | Public LFG notes accepted ordinary phone numbers and email addresses. | Reject common direct-contact formats in public notes. | LFG post validation |
 | 22 | Security agent, web phase | Medium | `apps/web/src/lib/api.ts` | Tabs could race rotating refresh cookies, and logout could fail with an expired access token. | Share a nonsecret generation marker under a Web Lock. Allow logout to refresh and retry once. | Security follow-up |
 | 23 | Security agent, web phase | Medium | `apps/server/src/seo/metadata.ts` | New deep links lacked public metadata matching and private ticket exclusions. | Register public paths with visibility checks and mark ticket and organizer pages noindex. | Browser navigation checks |
+| 24 | QA phase | Low | `apps/web/src/features/checkout/Review.tsx` | A successful mock payment displays “Booking confirmed” alongside the original hold countdown. The countdown can eventually show “Your hold has expired” for the confirmed booking. | Open. Render the hold clock only while payment is pending. | `tests/e2e/known-regressions.spec.ts` with `RUN_KNOWN_REGRESSIONS=true`. The assertion expected zero hold-status labels after confirmation and found one. |
 
 ## Gaps / accepted risks
 

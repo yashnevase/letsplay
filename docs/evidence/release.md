@@ -10,3 +10,23 @@
 - Load test: users __, p50 __ ms, p95 __ ms, error rate __ (infra: __; attach file)
 - Lighthouse: home __ / slot page __ (perf, a11y)
 - Known limitations:
+
+## QA verification on 2026-12-03
+
+The QA agent added the administrative role matrix and access-token rejection check. The browser runs used local Chromium against PostgreSQL on the Windows development workstation. The tournament journey registers its 16 teams through the authenticated HTTP API and uses the browser for creation, publication, repair, and republication.
+
+| Test | What it proves | Result |
+|---|---|---|
+| Administrative authorization (T8, T22, T23) | Twenty routes enforce explicit policies for guests, users, organizers, admins, and super admins. Authorized callers receive validation errors for malformed input. Existing integration tests cover private ownership and organizer quotas. | Passed 100 role probes, 20 malformed-input probes, and 10 missing-CSRF probes. |
+| Authentication and CSRF (T19–T21) | Refresh rotates and reuse revokes the family. Expired and foreign-signed access tokens are rejected. Cookie flags, Origin, missing or mismatched CSRF tokens, and credentialed CORS are checked. | Passed. |
+| Payment replays (T5–T7) | Signed webhook and browser verification can arrive in either order without double settlement. Duplicate events and amount or signature tampering are handled. A late capture is refunded. | Passed. |
+| Booking contention (T1–T4) | Twenty simultaneous holds leave one active booking and one slot row per round. Adjacent slots, expiry, idempotency, and atomic multi-slot overlap rejection are also checked. | PostgreSQL and SQLite each passed five rounds, with one HTTP 201 and nineteen HTTP 409 per round. |
+| Tournament capacity (T9) | One of ten competing registrations gets the last spot. Expiry releases capacity once. | Passed on both databases via `npm test`. |
+| Scheduler and publication (T10–T13) | 66 seeded generation cases are deterministic and pass the independent validator. Four tournament-scale repair cases preserve completed and pinned matches. Invalid drafts and conflicted replacement writes preserve prior state. | Passed. |
+| Guest checkout (T15) | Select a slot, sign up at checkout, verify by email link, complete mock payment, and open the QR ticket. | Passed in Chromium. The test reads the email link from the outbox with local SMTP unavailable. |
+| Host tournament (T16) | Schedule 16 teams, shut a court for the full event, preview a repair with zero hard violations, then atomically replace the published schedule. | Passed in Chromium with 120 fixtures. |
+| Confirmed checkout countdown | Confirmation should remove the original hold clock. | Failed on demand. Expected zero hold-status labels and found one. See [finding 24](review-findings.md). |
+
+`npm test` passed 78 tests in 30 files on PostgreSQL (23.14 s) and SQLite (30.90 s). The final Chromium suite passed seven tests with two workers (12.4 s). The opt-in regression and two screenshot capture jobs were skipped. The opt-in regression failed at its expected assertion when run separately. Typecheck, lint, Knip, and the build passed. No application code changed.
+
+To reproduce finding 24, set `RUN_KNOWN_REGRESSIONS=true` in the environment and run `npm run test:e2e -- --workers=1 known-regressions.spec.ts` with a seeded test database.

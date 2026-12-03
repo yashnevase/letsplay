@@ -66,3 +66,9 @@
 - Why this model/effort: -
 - Tests: 72 tests passed on each of PostgreSQL and SQLite. Five Chromium journeys and two screen capture runs passed. Typecheck, lint, Knip and build passed.  | Commit: ecbad02
 - Outcome: Captured 46 screenshots covering 23 views at 390 and 1440 pixels. Added browser CSRF and coordinated silent refresh, owner-scoped receipts, responsive booking and admin flows. Verified screenshot widths and fixed mobile rail overflow. Read-only security follow-up found no high findings. Lighthouse scores remain unmeasured.
+## 2026-12-03T04:08:28.077Z — Run adversarial QA and add regression tests
+- Phase: 11  | Agent: lead, qa (medium)  | Skill: test-engineering, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 78 tests per database, five 20-buyer race rounds per database, seven Chromium journeys and one opt-in failing regression. Typecheck, lint, Knip and build passed.  | Commit: 8f34146
+- Outcome: Checked 100 administrative role outcomes plus 30 validation and CSRF outcomes. Added the full signup-to-ticket and 16-team court-closure journeys. Reproduced the stale checkout hold clock after confirmation and left the regression open. No application code changed.
