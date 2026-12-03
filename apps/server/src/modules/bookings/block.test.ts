@@ -79,6 +79,35 @@ it.runIf(requiresDatabase)(
             },
           }),
         ).toBe(1);
+        const releasePath = "/manage/bookings/" + booked.id;
+        const release = (session: Record<string, string>) =>
+          mutate(f.client, releasePath, session, {}, "delete");
+        await release({}).expect(401);
+        await release(cookies).expect(403);
+        await release(outsider.cookies).expect(404);
+        await release({ ...f.cookies, lp_csrf: "invalid" }).expect(403);
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const response = await release(f.cookies).expect(200);
+          expect(response.body.data.status).toBe("cancelled");
+        }
+        expect(
+          await prisma.bookingSlot.count({ where: { bookingId: booked.id } }),
+        ).toBe(0);
+        expect(
+          await prisma.auditLog.count({
+            where: {
+              actorId: f.owner.id,
+              entityId: booked.id,
+              action: "booking:host-release",
+            },
+          }),
+        ).toBe(1);
+        await mutate(f.client, "/bookings/hold", cookies, {
+          ...adjacent,
+          resourceId: f.court.id,
+        })
+          .set("Idempotency-Key", randomUUID())
+          .expect(201);
       } finally {
         await prisma.bookingSlot.deleteMany({
           where: { booking: { userId: player.id } },

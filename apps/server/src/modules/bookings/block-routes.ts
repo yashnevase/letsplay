@@ -6,8 +6,8 @@ import { csrfProtect } from "../../middleware/csrf-protect";
 import { makeRateLimit } from "../../middleware/rateLimit";
 import { requirePermission } from "../../middleware/require-permission";
 import { validate } from "../../middleware/validate";
-import { block } from "./controller";
-import { blockInput, bookingId } from "./schema";
+import { block, releaseBlock } from "./controller";
+import { blockInput, bookingId, empty } from "./schema";
 
 export const blockRoutes = Router();
 blockRoutes.post(
@@ -19,4 +19,13 @@ blockRoutes.post(
   validate(bookingId, "params"),
   validate(blockInput),
   block,
+);
+blockRoutes.delete(
+  "/manage/bookings/:id",
+  authenticate,
+  requirePermission("venue:manage:own"),
+  csrfProtect,
+  validate(bookingId, "params"),
+  validate(empty),
+  releaseBlock,
 );

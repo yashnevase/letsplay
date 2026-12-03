@@ -37,7 +37,7 @@ export function mutate(
   path: string,
   cookies: Record<string, string>,
   body: object = {},
-  method: "post" | "patch" = "post",
+  method: "post" | "patch" | "delete" = "post",
 ) {
   return client[method]("/api/v1" + path)
     .set("Origin", origin)

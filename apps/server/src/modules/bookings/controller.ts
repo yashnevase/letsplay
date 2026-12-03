@@ -25,6 +25,12 @@ export const cancel: RequestHandler = async (_req, res) =>
     await bookingService.cancel(res.locals.params.id, actor(res).id),
   );
 
+export const releaseBlock: RequestHandler = async (_req, res) =>
+  sendSuccess(
+    res,
+    await bookingService.releaseBlock(res.locals.params.id, actor(res).id),
+  );
+
 export const block: RequestHandler = async (req, res) => {
   const key = idempotencyKey.safeParse(
     req.get("Idempotency-Key") ?? createId(),

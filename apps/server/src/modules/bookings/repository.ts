@@ -8,23 +8,12 @@ import {
   PLAYER_BOOKING,
 } from "../../constants/booking";
 import { prisma } from "../../lib/prisma";
-
-const booking = {
-  id: true,
-  code: true,
-  userId: true,
-  resourceId: true,
-  kind: true,
-  status: true,
-  startsAt: true,
-  endsAt: true,
-  holdExpiresAt: true,
-  amountPaise: true,
-  cancelledAt: true,
-} as const;
+import { bookingFields as booking } from "./booking-fields";
+import { blockRepository } from "./blocks/repository";
 
 export function bookingRepository(db: Prisma.TransactionClient = prisma) {
   return {
+    ...blockRepository(db),
     lockVenue: (resourceId: string) => lockBookingVenue(db, resourceId),
     resource: (id: string, ownerId?: string) =>
       db.resource.findFirst({
@@ -55,16 +44,6 @@ export function bookingRepository(db: Prisma.TransactionClient = prisma) {
       }),
     byId: (id: string) =>
       db.booking.findUnique({ where: { id }, select: booking }),
-    auditBlock: (actorId: string, entityId: string) =>
-      db.auditLog.create({
-        data: {
-          actorId,
-          entityId,
-          entityType: "booking",
-          action: "booking:host-block",
-          meta: {},
-        },
-      }),
     async reserve(
       data: {
         userId: string;

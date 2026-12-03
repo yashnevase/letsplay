@@ -28,6 +28,19 @@ export function createBookingService(clock = () => new Date()) {
       createHold(userId, input, key, clock),
     block: (ownerId: string, input: HoldInput, key: string) =>
       createHold(ownerId, input, key, clock, HOST_BLOCK),
+    releaseBlock: (id: string, ownerId: string) =>
+      bookingTransaction(async (repo) => {
+        const changed = await repo.cancelBlock(id, ownerId, clock());
+        const booking = await repo.ownedBlock(id, ownerId);
+        if (!booking) throw missing();
+        if (changed.count) {
+          await repo.release(id);
+          await repo.auditRelease(ownerId, id);
+        }
+        if (booking.status !== BOOKING_STATUS.cancelled)
+          throw new AppError("INVALID_STATE", 409, "Block has already started");
+        return booking;
+      }),
     /** Only call after trusted settlement. The player API cannot confirm its own hold. */
     confirm: (id: string) =>
       bookingTransaction(async (repo) => {
