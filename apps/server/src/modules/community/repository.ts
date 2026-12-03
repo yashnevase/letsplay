@@ -142,6 +142,11 @@ export function communityRepository(db: Prisma.TransactionClient = prisma) {
         },
         data: { status: "full" },
       }),
+    profileHead: (username: string) =>
+      db.user.findFirst({
+        where: { username, ...visibleUser },
+        select: { name: true, bio: true },
+      }),
     profile: (username: string) =>
       db.user.findFirst({
         where: { username, ...visibleUser },

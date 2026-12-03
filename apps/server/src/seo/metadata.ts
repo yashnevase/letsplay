@@ -1,13 +1,12 @@
 /** Index only implemented public pages whose underlying catalog records are visible. */
 import {
   findLanding,
-  findResource,
-  findVenue,
+  findResourceHead,
+  findVenueHead,
 } from "../modules/discovery/service";
 import { slug } from "../modules/discovery/schema";
-import { detail as tournamentDetail } from "../modules/tournaments/discovery/service";
-import { profile } from "../modules/community/service";
-import { AppError } from "../lib/app-error";
+import { tournamentHead } from "../modules/tournaments/discovery/service";
+import { profileHead } from "../modules/community/service";
 import { absolute, type Head } from "./head";
 
 const context = "https://schema.org";
@@ -24,7 +23,7 @@ const privateRoute =
   /^\/(admin|account|checkout|tickets|organizer|reset-password|verify-email)(?:\/|$)/i;
 
 function venueMetadata(
-  record: NonNullable<Awaited<ReturnType<typeof findVenue>>>,
+  record: NonNullable<Awaited<ReturnType<typeof findVenueHead>>>,
   path: string,
 ): Head {
   return {
@@ -50,13 +49,13 @@ async function catalog(parts: string[]): Promise<Head> {
   const [kind, city, venue, resource] = parts;
   if (kind !== "venues" || !city || !venue) return missing;
   if (parts.length === 3) {
-    const record = await findVenue(city, venue);
+    const record = await findVenueHead(city, venue);
     return record
       ? venueMetadata(record, `/venues/${record.city.slug}/${record.slug}`)
       : missing;
   }
   if (resource && parts.length === 4) {
-    const record = await findResource(city, venue, resource);
+    const record = await findResourceHead(city, venue, resource);
     if (!record) return missing;
     const parent = `/venues/${record.venue.city.slug}/${record.venue.slug}`;
     const path = parent + "/" + record.slug;
@@ -165,24 +164,21 @@ async function communityMetadata(
   kind: string | undefined,
   key: string,
 ): Promise<Head> {
-  try {
-    if (kind === "players") {
-      const record = await profile(key);
-      return {
-        path,
-        title: record.name + " | LetsPlay",
-        description: record.bio || description,
-      };
-    }
-    const record = await tournamentDetail(key);
+  if (kind === "players") {
+    const record = await profileHead(key);
+    if (!record) return missing;
     return {
       path,
       title: record.name + " | LetsPlay",
-      description: record.rules || description,
-      image: record.coverUrl,
+      description: record.bio || description,
     };
-  } catch (error) {
-    if (error instanceof AppError && error.status === 404) return missing;
-    throw error;
   }
+  const record = await tournamentHead(key);
+  if (!record) return missing;
+  return {
+    path,
+    title: record.name + " | LetsPlay",
+    description: record.rules || description,
+    image: record.coverUrl,
+  };
 }

@@ -43,6 +43,8 @@ export async function listVenues(query: VenueQuery) {
 
 export const findVenue = repo.venue;
 export const findResource = repo.resource;
+export const findVenueHead = repo.venueHead;
+export const findResourceHead = repo.resourceHead;
 export const findLanding = repo.landing;
 
 export function requirePublic<T>(record: T | null) {

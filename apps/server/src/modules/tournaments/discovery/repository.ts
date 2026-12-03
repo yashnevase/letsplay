@@ -73,6 +73,11 @@ export const tournamentReads = {
         },
       },
     }),
+  head: (slug: string) =>
+    prisma.tournament.findFirst({
+      where: { ...visible, slug },
+      select: { name: true, rules: true, coverUrl: true },
+    }),
   managed: (ownerId: string | undefined, limit: number, cursor?: string) =>
     prisma.tournament.findMany({
       where: { deletedAt: null, ownerId, id: { lt: cursor } },

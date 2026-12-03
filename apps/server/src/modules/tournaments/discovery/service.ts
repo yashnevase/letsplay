@@ -19,6 +19,7 @@ export async function detail(slug: string) {
   if (!result) throw new AppError("NOT_FOUND", 404, "Tournament not found");
   return result;
 }
+export const tournamentHead = tournamentReads.head;
 export async function managed(
   actor: ScheduleActor,
   limit: number,

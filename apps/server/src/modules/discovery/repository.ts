@@ -10,6 +10,17 @@ const publicVenue = {
   deletedAt: null,
   city: { isActive: true },
 } as const;
+const venueKey = (citySlug: string, slug: string) => ({
+  ...publicVenue,
+  slug,
+  city: { isActive: true, slug: citySlug },
+});
+const venueHeadFields = {
+  name: true,
+  slug: true,
+  coverUrl: true,
+  city: { select: { name: true, slug: true } },
+} as const;
 const city = { id: true, name: true, slug: true, state: true } as const;
 const sport = {
   id: true,
@@ -102,11 +113,7 @@ export function discoveryRepository(db: PrismaClient = prisma) {
     },
     venue: (citySlug: string, slug: string) =>
       db.venue.findFirst({
-        where: {
-          ...publicVenue,
-          slug,
-          city: { isActive: true, slug: citySlug },
-        },
+        where: venueKey(citySlug, slug),
         select: {
           ...venue,
           description: true,
@@ -118,16 +125,27 @@ export function discoveryRepository(db: PrismaClient = prisma) {
           },
         },
       }),
+    venueHead: (citySlug: string, slug: string) =>
+      db.venue.findFirst({
+        where: venueKey(citySlug, slug),
+        select: { ...venueHeadFields, description: true, address: true },
+      }),
+    resourceHead: (citySlug: string, venueSlug: string, slug: string) =>
+      db.resource.findFirst({
+        where: { isActive: true, slug, venue: venueKey(citySlug, venueSlug) },
+        select: {
+          name: true,
+          slug: true,
+          venue: { select: venueHeadFields },
+          sport: { select: { name: true } },
+        },
+      }),
     resource: (citySlug: string, venueSlug: string, slug: string) =>
       db.resource.findFirst({
         where: {
           isActive: true,
           slug,
-          venue: {
-            ...publicVenue,
-            slug: venueSlug,
-            city: { isActive: true, slug: citySlug },
-          },
+          venue: venueKey(citySlug, venueSlug),
         },
         select: { ...resource, venue: { select: venue } },
       }),

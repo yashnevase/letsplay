@@ -24,6 +24,7 @@ export async function listGames(input: ListInput) {
     },
   };
 }
+export const profileHead = read.profileHead;
 export async function profile(username: string) {
   const row = await read.profile(username);
   if (!row) throw missing();
