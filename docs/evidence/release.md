@@ -40,3 +40,14 @@ To reproduce finding 24, set `RUN_KNOWN_REGRESSIONS=true` in the environment and
 - The load harness separates throttle responses and success latency. Its loopback fixture test does not establish deployed capacity or latency.
 
 The individual fixes and regressions are listed in [review findings](review-findings.md).
+
+## Local load test and mobile Lighthouse on 2026-12-03
+
+Each paced endpoint run used four workers, eight requests per second, and 80 successful requests. After the fix, peak open PostgreSQL connections during a cold home read fell from seven to one. Home p95 changed from 4.3 ms to 5.3 ms and p99 from 245.7 ms to 127.6 ms. Slot grid p95 stayed at 5.3 ms. All paced runs had zero errors. The unpaced baseline mostly returned HTTP 429 under the configured rate limit. [Raw load results and EXPLAIN plans](load-test-2026-12-03.txt)
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---:|---:|---:|---:|
+| Home | 81 | 100 | 96 | 100 |
+| Indiranagar Sports Hub | 91 | 100 | 96 | 100 |
+
+Lighthouse 13.7.0 ran in mobile mode with simulated throttling against the local build. [Scores and web vitals](lighthouse-2026-12-03.json)

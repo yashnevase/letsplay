@@ -78,3 +78,9 @@
 - Why this model/effort: -
 - Tests: 90 PostgreSQL, 89 SQLite plus one PostgreSQL-only race skipped, five booking contention rounds per database, seven Chromium journeys, typecheck, lint, Knip and build passed.  | Commit: d000e8e
 - Outcome: No new high findings. Fixed eight medium findings in separate commits with regressions. Recorded the lower-priority layer and naming drift and distinguished measured local workload from deployment targets.
+## 2026-12-03T11:31:35.618Z — Benchmark home and slot grid, bound cold home connection use, and audit Lighthouse
+- Phase: 13  | Agent: lead  | Skill: test-engineering, debugging, system-design-review, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 91 PostgreSQL tests, typecheck, lint, Knip and build passed. Both paced endpoint runs completed 80 requests with zero errors before and after. Two mobile Lighthouse audits completed.  | Commit: 72c1991
+- Outcome: Local PostgreSQL benchmark only because no deployment URL was provided. Peak home pool use fell from seven connections to one. Home p95 4.3 to 5.3 ms and p99 245.7 to 127.6 ms in the paired sample. Lighthouse performance scored 81 home and 91 venue.

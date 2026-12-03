@@ -1,0 +1,272 @@
+LetsPlay local benchmark, 2026-12-03 (UTC timestamps in raw output)
+
+Target: http://127.0.0.1:43174. The supplied URL was a placeholder and the repository has no configured deployment URL.
+Environment: Windows development workstation, 16 logical processors, Node 22.21.1, PostgreSQL 18.1, seeded letsplay_qa database. One built Express process. PostgreSQL DB_POOL_MAX=10. Production read rate limit retained (120 requests per minute/IP). API, client and DB were on the same host. No external capacity or latency claim.
+Baseline application commit: b7c5f90. Each endpoint used a fresh app process. Readiness established one connection and did not warm either endpoint's cache.
+Methods: Run node scripts/load-test.mjs http://127.0.0.1:43174 --path <endpoint> --users 4 --seconds 10 --rps 8 for each paced run. Saturation baseline used --users 8 --seconds 4 without --rps.
+Slots: /api/v1/resources/01M8X0X0NZGSQXJSKX3S1A684H/slots?date=2026-12-04
+Home: /api/v1/home
+DB sample: pg_stat_activity, filtering application_name=letsplay_bench, excluding the observer and other clients. Sampled every 50 ms during paced trials. The sampled active count can miss short statements.
+SELECT count(*), count(*) FILTER (WHERE state='active') FROM pg_stat_activity WHERE application_name='letsplay_bench';
+
+Paced before/after (ms, successful responses, 80 samples per row)
+Endpoint   Phase    p50    p95    p99   Error rate   DB pre/peak/post   Peak active sampled
+Slots      Before   2.6    5.3   97.6      0%             1/1/1                  1
+Slots      After    2.9    5.3   90.6      0%             1/1/1                  0
+Home       Before   2.7    4.3  245.7      0%             1/7/7                  2
+Home       After    2.7    5.3  127.6      0%             1/1/1                  1
+
+Diagnosis: the unpaced baseline primarily hit the expected 429 limit. The rate remains unchanged. In the paced baseline, home grew its pool to seven connections on a cold fill. Inspection found concurrent rail reads sharing Prisma's pool, with bounded batch reads and no per-row query loop. EXPLAIN ANALYZE measured 2.854 ms for the real slot-grid SQL and 1.353 ms for the reduced evening-resource selection query below. This does not profile all home statements. The pool fan-out was the measured fixable bottleneck.
+Fix: the home service reads the rails and evening inventory via one transaction-bound repository and assembles data after releasing the connection. Cache TTLs remain 30 s for home and 3 s for slots. The regression proves one transaction on a cold fill and zero SQL on a cache hit.
+Interpretation: home peak open connections fell from seven to one. Home p95 increased 1 ms. With 80 samples, nearest-rank p99 is the slowest sample, including cold start. This single paired run does not establish a stable production p99.
+
+Raw endpoint results follow. Saturation connection counts came from pre/post snapshots.
+
+baseline-saturation / slots
+{
+  "url": "http://127.0.0.1:43174/api/v1/resources/01M8X0X0NZGSQXJSKX3S1A684H/slots?date=2026-12-04",
+  "users": 8,
+  "seconds": 4,
+  "requests": 6009,
+  "rps": 1502.3,
+  "status_counts": {
+    "200": 120,
+    "429": 5889
+  },
+  "network_errors": 0,
+  "rate_limit_policy": "120;w=60",
+  "errors": 5889,
+  "error_rate": 0.98,
+  "success_latency_ms": {
+    "samples": 120,
+    "p50": 10,
+    "p95": 92.6,
+    "p99": 101.2,
+    "max": 122.7
+  },
+  "measured_at": "2026-12-03T11:25:01.991Z"
+}
+
+baseline-saturation / home
+{
+  "url": "http://127.0.0.1:43174/api/v1/home",
+  "users": 8,
+  "seconds": 4,
+  "requests": 5235,
+  "rps": 1308.8,
+  "status_counts": {
+    "200": 120,
+    "429": 5115
+  },
+  "network_errors": 0,
+  "rate_limit_policy": "120;w=60",
+  "errors": 5115,
+  "error_rate": 0.9771,
+  "success_latency_ms": {
+    "samples": 120,
+    "p50": 8.9,
+    "p95": 145.5,
+    "p99": 151.5,
+    "max": 173.3
+  },
+  "measured_at": "2026-12-03T11:25:08.004Z"
+}
+
+baseline / slots
+{
+  "url": "http://127.0.0.1:43174/api/v1/resources/01M8X0X0NZGSQXJSKX3S1A684H/slots?date=2026-12-04",
+  "users": 4,
+  "seconds": 10,
+  "offered_rps": 8,
+  "requests": 80,
+  "rps": 8,
+  "status_counts": {
+    "200": 80
+  },
+  "network_errors": 0,
+  "rate_limit_policy": "120;w=60",
+  "errors": 0,
+  "error_rate": 0,
+  "success_latency_ms": {
+    "samples": 80,
+    "p50": 2.6,
+    "p95": 5.3,
+    "p99": 97.6,
+    "max": 97.6
+  },
+  "measured_at": "2026-12-03T11:26:00.612Z"
+}
+Connection sample counts (open|active):
+  1|0 sampled 157 times
+  1|1 sampled 1 times
+
+baseline / home
+{
+  "url": "http://127.0.0.1:43174/api/v1/home",
+  "users": 4,
+  "seconds": 10,
+  "offered_rps": 8,
+  "requests": 80,
+  "rps": 8,
+  "status_counts": {
+    "200": 80
+  },
+  "network_errors": 0,
+  "rate_limit_policy": "120;w=60",
+  "errors": 0,
+  "error_rate": 0,
+  "success_latency_ms": {
+    "samples": 80,
+    "p50": 2.7,
+    "p95": 4.3,
+    "p99": 245.7,
+    "max": 245.7
+  },
+  "measured_at": "2026-12-03T11:26:12.503Z"
+}
+Connection sample counts (open|active):
+  1|0 sampled 1 times
+  4|2 sampled 1 times
+  6|0 sampled 1 times
+  7|0 sampled 154 times
+  7|1 sampled 1 times
+
+after / slots
+{
+  "url": "http://127.0.0.1:43174/api/v1/resources/01M8X0X0NZGSQXJSKX3S1A684H/slots?date=2026-12-04",
+  "users": 4,
+  "seconds": 10,
+  "offered_rps": 8,
+  "requests": 80,
+  "rps": 8,
+  "status_counts": {
+    "200": 80
+  },
+  "network_errors": 0,
+  "rate_limit_policy": "120;w=60",
+  "errors": 0,
+  "error_rate": 0,
+  "success_latency_ms": {
+    "samples": 80,
+    "p50": 2.9,
+    "p95": 5.3,
+    "p99": 90.6,
+    "max": 90.6
+  },
+  "measured_at": "2026-12-03T11:28:30.233Z"
+}
+Connection sample counts (open|active):
+  1|0 sampled 159 times
+
+after / home
+{
+  "url": "http://127.0.0.1:43174/api/v1/home",
+  "users": 4,
+  "seconds": 10,
+  "offered_rps": 8,
+  "requests": 80,
+  "rps": 8,
+  "status_counts": {
+    "200": 80
+  },
+  "network_errors": 0,
+  "rate_limit_policy": "120;w=60",
+  "errors": 0,
+  "error_rate": 0,
+  "success_latency_ms": {
+    "samples": 80,
+    "p50": 2.7,
+    "p95": 5.3,
+    "p99": 127.6,
+    "max": 127.6
+  },
+  "measured_at": "2026-12-03T11:28:42.219Z"
+}
+Connection sample counts (open|active):
+  1|0 sampled 157 times
+  1|1 sampled 1 times
+
+EXPLAIN ANALYZE, slot grid (actual query, bound fixture coordinates)
+                                                                                                             QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=29.06..29.06 rows=2 width=80) (actual time=2.634..2.642 rows=2.00 loops=1)
+   Sort Key: s.slot_start
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=11 read=11
+   ->  Nested Loop Left Join  (cost=5.48..29.05 rows=2 width=80) (actual time=1.477..2.607 rows=2.00 loops=1)
+         Buffers: shared hit=8 read=11
+         ->  Nested Loop  (cost=0.14..14.38 rows=1 width=55) (actual time=0.101..0.108 rows=1.00 loops=1)
+               Join Filter: (v.city_id = c.id)
+               Buffers: shared hit=4 read=1
+               ->  Nested Loop  (cost=0.14..13.29 rows=1 width=82) (actual time=0.087..0.092 rows=1.00 loops=1)
+                     Join Filter: (r.venue_id = v.id)
+                     Rows Removed by Join Filter: 3
+                     Buffers: shared hit=3 read=1
+                     ->  Index Scan using resources_pkey on resources r  (cost=0.14..8.16 rows=1 width=82) (actual time=0.066..0.070 rows=1.00 loops=1)
+                           Index Cond: (id = '01M8X0X0NZGSQXJSKX3S1A684H'::text)
+                           Filter: is_active
+                           Index Searches: 1
+                           Buffers: shared hit=1 read=1
+                     ->  Seq Scan on venues v  (cost=0.00..5.08 rows=4 width=54) (actual time=0.018..0.019 rows=4.00 loops=1)
+                           Filter: ((deleted_at IS NULL) AND (status = 'approved'::text))
+                           Rows Removed by Filter: 1
+                           Buffers: shared hit=2
+               ->  Seq Scan on cities c  (cost=0.00..1.04 rows=4 width=27) (actual time=0.014..0.014 rows=1.00 loops=1)
+                     Filter: is_active
+                     Buffers: shared hit=1
+         ->  Hash Right Join  (cost=5.34..14.65 rows=2 width=52) (actual time=1.374..2.497 rows=2.00 loops=1)
+               Hash Cond: (b.id = s.booking_id)
+               Buffers: shared hit=4 read=10
+               ->  Seq Scan on bookings b  (cost=0.00..9.22 rows=18 width=71) (actual time=0.017..1.125 rows=14.00 loops=1)
+                     Filter: (resource_id = '01M8X0X0NZGSQXJSKX3S1A684H'::text)
+                     Buffers: shared hit=2 read=7
+               ->  Hash  (cost=5.32..5.32 rows=2 width=62) (actual time=1.344..1.347 rows=2.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=2 read=3
+                     ->  Seq Scan on booking_slots s  (cost=0.00..5.32 rows=2 width=62) (actual time=0.006..1.339 rows=2.00 loops=1)
+                           Filter: ((slot_start >= '2026-12-03 18:30:00'::timestamp without time zone) AND (slot_start < '2026-12-04 18:30:00'::timestamp without time zone) AND (resource_id = '01M8X0X0NZGSQXJSKX3S1A684H'::text))
+                           Rows Removed by Filter: 11
+                           Buffers: shared hit=2 read=3
+ Planning:
+   Buffers: shared hit=580 read=35
+ Planning Time: 25.643 ms
+ Execution Time: 2.854 ms
+(42 rows)
+
+
+EXPLAIN ANALYZE, evening inventory candidate filter and order (reduced projection)
+                                                             QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=22.15..22.23 rows=32 width=35) (actual time=1.306..1.311 rows=9.00 loops=1)
+   Buffers: shared hit=13 read=11
+   ->  Sort  (cost=22.15..22.33 rows=72 width=35) (actual time=1.305..1.309 rows=9.00 loops=1)
+         Sort Key: v.rating_avg DESC, r.id
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=13 read=11
+         ->  Hash Join  (cost=6.21..19.99 rows=72 width=35) (actual time=0.094..1.263 rows=9.00 loops=1)
+               Hash Cond: (v.city_id = c.id)
+               Buffers: shared hit=7 read=11
+               ->  Hash Join  (cost=5.12..18.51 rows=72 width=62) (actual time=0.066..1.231 rows=9.00 loops=1)
+                     Hash Cond: (r.venue_id = v.id)
+                     Buffers: shared hit=6 read=11
+                     ->  Seq Scan on resources r  (cost=0.00..13.08 rows=108 width=54) (actual time=0.032..1.190 rows=9.00 loops=1)
+                           Filter: is_active
+                           Buffers: shared hit=1 read=11
+                     ->  Hash  (cost=5.08..5.08 rows=4 width=62) (actual time=0.025..0.026 rows=4.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=5
+                           ->  Seq Scan on venues v  (cost=0.00..5.08 rows=4 width=62) (actual time=0.006..0.019 rows=4.00 loops=1)
+                                 Filter: ((deleted_at IS NULL) AND (status = 'approved'::text))
+                                 Rows Removed by Filter: 4
+                                 Buffers: shared hit=5
+               ->  Hash  (cost=1.04..1.04 rows=4 width=27) (actual time=0.020..0.021 rows=6.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on cities c  (cost=0.00..1.04 rows=4 width=27) (actual time=0.012..0.014 rows=6.00 loops=1)
+                           Filter: is_active
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=276
+ Planning Time: 13.351 ms
+ Execution Time: 1.353 ms
+(32 rows)

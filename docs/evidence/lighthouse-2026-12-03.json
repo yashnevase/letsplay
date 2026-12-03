@@ -1,0 +1,44 @@
+[
+  {
+    "page": "home",
+    "url": "http://127.0.0.1:43174/",
+    "fetchedAt": "2026-12-03T11:29:09.722Z",
+    "lighthouseVersion": "13.7.0",
+    "formFactor": "mobile",
+    "throttlingMethod": "simulate",
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "scores": {
+      "performance": 81.0,
+      "accessibility": 100.0,
+      "bestPractices": 96.0,
+      "seo": 100.0
+    },
+    "metrics": {
+      "lcpMs": 4552.0,
+      "tbtMs": 33.0,
+      "cls": 0.1088
+    },
+    "warnings": []
+  },
+  {
+    "page": "venue",
+    "url": "http://127.0.0.1:43174/venues/bengaluru/indiranagar-sports-hub",
+    "fetchedAt": "2026-12-03T11:28:51.632Z",
+    "lighthouseVersion": "13.7.0",
+    "formFactor": "mobile",
+    "throttlingMethod": "simulate",
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "scores": {
+      "performance": 91.0,
+      "accessibility": 100.0,
+      "bestPractices": 96.0,
+      "seo": 100.0
+    },
+    "metrics": {
+      "lcpMs": 2943.0,
+      "tbtMs": 8.0,
+      "cls": 0.118
+    },
+    "warnings": []
+  }
+]
