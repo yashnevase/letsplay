@@ -43,6 +43,7 @@ const schema = z.object({
     .enum(["postgresql", "mysql", "sqlite"])
     .default("postgresql"),
   DATABASE_URL: z.string().min(1),
+  DB_POOL_MAX: z.coerce.number().int().positive().default(10),
   APP_BASE_URL: z.string().url().default("http://localhost:3000"),
   CORS_ORIGINS: originList,
   TRUST_PROXY: z
@@ -134,8 +135,17 @@ if (
     "Production mock payments require a private PAYMENT_WEBHOOK_SECRET of at least 32 characters",
   );
 
+function databaseUrl() {
+  if (config.DATABASE_PROVIDER === "sqlite") return config.DATABASE_URL;
+  const url = new URL(config.DATABASE_URL);
+  if (!url.searchParams.has("connection_limit"))
+    url.searchParams.set("connection_limit", String(config.DB_POOL_MAX));
+  return url.toString();
+}
+
 export const env = {
   ...config,
+  DATABASE_URL: databaseUrl(),
   COOKIE_SECURE: production || config.COOKIE_SECURE === "true",
 };
 export const trustedOrigins = new Set([
