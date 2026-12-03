@@ -1,5 +1,5 @@
 /** Mount versioned feature routers in a single composition root. */
-import { bookingRoutes } from "./bookings/routes";
+import { bookingRoutes, managedBookingRoutes } from "./bookings/routes";
 import { Router } from "express";
 import { discoveryRoutes } from "./discovery/routes";
 import { slotRoutes } from "./slots/routes";
@@ -17,6 +17,7 @@ export function apiRoutes() {
   const router = Router();
   router.use(discoveryRoutes, slotRoutes);
   router.use(tournamentRoutes, blockRoutes);
+  router.use(managedBookingRoutes);
   router.use(communityRoutes, editorialRoutes, homeRoutes);
   router.use("/bookings", bookingRoutes());
   router.use("/auth", authRoutes());

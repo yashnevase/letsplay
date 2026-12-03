@@ -16,7 +16,7 @@ export async function organizerLimits(id: string) {
   return row;
 }
 export function records(
-  kind: "users" | "auditLog" | "applications",
+  kind: "users" | "auditLog" | "applications" | "venues",
   limit: number,
   cursor?: string,
 ) {

@@ -1,13 +1,18 @@
-/** Render a public venue and link to the calendars of its active resources. */
+/** Show a venue's public details and entry points to active court calendars. */
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { apiGet } from "../lib/api";
-
+import { useSeo } from "../hooks/useSeo";
+import { Notices } from "../features/tournaments/Notices";
+import { Chip, EmptyState, QueryState } from "../components/ui/core";
 type Venue = {
+  id: string;
   name: string;
   address: string;
   description: string;
   coverUrl: string;
+  amenities?: string[];
+  ratingAvg?: number;
   resources: {
     id: string;
     slug: string;
@@ -15,57 +20,76 @@ type Venue = {
     sport: { name: string };
   }[];
 };
-
 export function Component() {
   const { citySlug, venueSlug } = useParams();
-  const path = `/venues/${citySlug}/${venueSlug}`;
+  const [search] = useSearchParams();
+  const path = "/venues/" + citySlug + "/" + venueSlug;
   const venue = useQuery({
     queryKey: ["venue", path],
     queryFn: ({ signal }) => apiGet<Venue>("/api/v1" + path, signal),
     retry: false,
   });
+  const item = venue.data;
+  useSeo(
+    item?.name ?? "Venue",
+    item?.description ?? "Explore the venue and its sports courts.",
+  );
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <a className="underline" href="/venues">
-        Explore venues
-      </a>
-      {venue.isPending && <p role="status">Loading venue…</p>}
-      {venue.isError && (
-        <button
-          className="min-h-11 underline"
-          onClick={() => void venue.refetch()}
-        >
-          Venue unavailable. Try again
-        </button>
-      )}
-      {venue.data && (
-        <>
-          <h1 className="mt-5 text-3xl font-semibold">{venue.data.name}</h1>
-          <p className="mt-2">{venue.data.address}</p>
-          <img
-            src={venue.data.coverUrl}
-            alt=""
-            width="960"
-            height="540"
-            className="my-5 aspect-video rounded-xl object-cover"
-          />
-          <p>{venue.data.description}</p>
-          <h2 className="mt-6 text-xl font-semibold">Courts</h2>
-          {venue.data.resources.length === 0 && <p>No active courts.</p>}
-          <ul className="my-3 space-y-2">
-            {venue.data.resources.map((resource) => (
-              <li key={resource.id}>
-                <a
-                  className="block rounded border bg-white p-3 underline"
-                  href={path + "/" + resource.slug}
-                >
-                  {resource.name} · {resource.sport.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+    <main className="shell page stack">
+      <Link className="button w-fit" to="/explore">
+        ← Explore venues
+      </Link>
+      <QueryState query={venue}>
+        {item && (
+          <>
+            <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+              <div className="stack">
+                <img
+                  src={item.coverUrl}
+                  alt=""
+                  width={960}
+                  height={540}
+                  className="cover"
+                />
+                <h1 className="headline">{item.name}</h1>
+                <p className="muted">
+                  {item.address}
+                  {!!item.ratingAvg && ` · ★ ${item.ratingAvg}`}
+                </p>
+                <p>{item.description}</p>
+                <div className="flex flex-wrap gap-2">
+                  {item.amenities?.map((amenity) => (
+                    <Chip key={amenity}>{amenity}</Chip>
+                  ))}
+                </div>
+              </div>
+              <aside className="panel stack self-start lg:sticky lg:top-24">
+                <h2 className="subhead">Courts</h2>
+                {!item.resources.length ? (
+                  <EmptyState>No active courts.</EmptyState>
+                ) : (
+                  item.resources.map((court) => (
+                    <Link
+                      className="button justify-between"
+                      key={court.id}
+                      to={
+                        path +
+                        "/" +
+                        court.slug +
+                        (search.size ? "?" + search : "")
+                      }
+                    >
+                      <span>{court.name}</span>
+                      <span className="chip">{court.sport.name}</span>
+                    </Link>
+                  ))
+                )}
+              </aside>
+            </div>
+            <Notices id={item.id} scope="venue" />
+          </>
+        )}
+      </QueryState>
     </main>
   );
 }

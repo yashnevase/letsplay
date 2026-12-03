@@ -18,40 +18,49 @@ const hydrateFallbackElement = (
 );
 const router = createBrowserRouter([
   {
-    path: "/",
+    path: "/admin",
     hydrateFallbackElement,
     errorElement: <RouteError />,
-    lazy: () => import("../routes/Home"),
+    lazy: () => import("../layouts/Admin"),
+    children: [
+      { index: true, lazy: () => import("../routes/Admin") },
+      { path: ":section", lazy: () => import("../routes/Admin") },
+    ],
   },
   {
-    path: "/admin/*",
     hydrateFallbackElement,
     errorElement: <RouteError />,
-    lazy: () => import("../routes/Admin"),
-  },
-  ...["/venues", "/play/:sportSlug/:citySlug"].map((path) => ({
-    path,
-    hydrateFallbackElement,
-    errorElement: <RouteError />,
-    lazy: () => import("../routes/Catalog"),
-  })),
-  {
-    path: "/venues/:citySlug/:venueSlug",
-    hydrateFallbackElement,
-    errorElement: <RouteError />,
-    lazy: () => import("../routes/Venue"),
-  },
-  {
-    path: "/venues/:citySlug/:venueSlug/:resourceSlug",
-    hydrateFallbackElement,
-    errorElement: <RouteError />,
-    lazy: () => import("../routes/Resource"),
-  },
-  {
-    path: "/checkout",
-    hydrateFallbackElement,
-    errorElement: <RouteError />,
-    lazy: () => import("../routes/Checkout"),
+    lazy: () => import("../layouts/Public"),
+    children: [
+      { path: "/", lazy: () => import("../routes/Home") },
+      ...["/explore", "/venues", "/play/:sportSlug/:citySlug"].map((path) => ({
+        path,
+        lazy: () => import("../routes/Catalog"),
+      })),
+      {
+        path: "/venues/:citySlug/:venueSlug",
+        lazy: () => import("../routes/Venue"),
+      },
+      {
+        path: "/venues/:citySlug/:venueSlug/:resourceSlug",
+        lazy: () => import("../routes/Resource"),
+      },
+      { path: "/checkout/:holdId?", lazy: () => import("../routes/Checkout") },
+      { path: "/tickets/:code", lazy: () => import("../routes/Ticket") },
+      { path: "/tournaments", lazy: () => import("../routes/Tournaments") },
+      {
+        path: "/tournaments/:slug",
+        lazy: () => import("../routes/Tournament"),
+      },
+      { path: "/find-players", lazy: () => import("../routes/FindPlayers") },
+      { path: "/players/:username", lazy: () => import("../routes/Player") },
+      { path: "/announcements", lazy: () => import("../routes/Announcements") },
+      { path: "/account", lazy: () => import("../routes/Account") },
+      {
+        path: "/organizer/apply",
+        lazy: () => import("../routes/OrganizerApply"),
+      },
+    ],
   },
   ...["/verify-email", "/reset-password"].map((path) => ({
     path,

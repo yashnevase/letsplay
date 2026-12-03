@@ -8,4 +8,5 @@ dist/
 coverage/
 apps/server/public/index.html
 apps/server/public/assets/
+apps/server/public/images/home-court.jpg
 apps/server/prisma/.generated-*/

@@ -14,6 +14,18 @@ const user = {
 } as const;
 export function adminRepository(db: Prisma.TransactionClient = prisma) {
   return {
+    venues: (limit: number, cursor?: string) =>
+      db.venue.findMany({
+        where: { id: { lt: cursor }, deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          city: { select: { name: true } },
+        },
+        orderBy: { id: "desc" },
+        take: limit + 1,
+      }),
     limits: (userId: string) =>
       db.organizerLimit.findFirst({
         where: { userId, user: { role: "organizer", deletedAt: null } },

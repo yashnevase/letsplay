@@ -15,7 +15,7 @@ export const summary: RequestHandler = async (_req, res) =>
 export const limits: RequestHandler = async (_req, res) =>
   sendSuccess(res, await organizerLimits(res.locals.params.id));
 export function list(
-  kind: "users" | "auditLog" | "applications",
+  kind: "users" | "auditLog" | "applications" | "venues",
 ): RequestHandler {
   return async (_req, res) => {
     const { limit, cursor } = res.locals.input;

@@ -1,6 +1,7 @@
 /** Keep idempotency keys stable across retries and move a new hold into a reloadable checkout URL. */
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { apiGet, apiPost, ApiError } from "../../lib/api";
 
 type Outcome = "success" | "failure";
@@ -57,29 +58,56 @@ async function checkoutHold(
 export function useCheckout() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const bookingId = params.get("bookingId");
+  const bookingId = useParams().holdId ?? params.get("bookingId");
+  const registrationId = params.get("registrationId");
   const resourceId = params.get("resourceId");
   const startsAt = params.get("startsAt");
   const endsAt = params.get("endsAt");
-  const selectable = Boolean(bookingId || (resourceId && startsAt && endsAt));
+  const selectable = Boolean(
+    bookingId || registrationId || (resourceId && startsAt && endsAt),
+  );
+  const hold = useQuery({
+    queryKey: ["hold", bookingId],
+    enabled: !!bookingId,
+    retry: false,
+    queryFn: ({ signal }) =>
+      apiGet<{
+        holdExpiresAt: string | null;
+        startsAt: string;
+        endsAt: string;
+        amountPaise: number;
+        resource: { name: string; venue: { name: string } };
+      }>("/api/v1/bookings/holds/" + bookingId, signal),
+  });
   const [order, setOrder] = useState<Order>();
   const [result, setResult] = useState<Settlement>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [alternatives, setAlternatives] = useState<
+    { startsAt: string; endsAt: string; amountPaise: number }[]
+  >([]);
   const [needsLogin, setNeedsLogin] = useState(false);
 
   async function run(action: () => Promise<void>) {
     setPending(true);
     setError("");
+    setAlternatives([]);
     try {
       await action();
       setNeedsLogin(false);
     } catch (failure) {
+      if (failure instanceof ApiError && failure.code === "SLOT_TAKEN") {
+        const details = failure.details as
+          { alternatives?: typeof alternatives } | undefined;
+        setAlternatives(details?.alternatives ?? []);
+      }
       if (failure instanceof ApiError && failure.status === 401)
         setNeedsLogin(true);
       else
         setError(
-          "Checkout could not continue. Try again or choose another slot.",
+          failure instanceof ApiError
+            ? failure.message
+            : "Checkout could not continue. Try again or choose another slot.",
         );
     } finally {
       setPending(false);
@@ -89,21 +117,21 @@ export function useCheckout() {
   async function prepare(rotated = false) {
     await run(async () => {
       const token = await csrf();
-      let target = bookingId;
+      let target = bookingId ?? registrationId;
       if (!target && resourceId && startsAt && endsAt) {
         const hold = await checkoutHold(
           { resourceId, startsAt, endsAt },
           token,
         );
         target = hold.id;
-        navigate("/checkout?bookingId=" + encodeURIComponent(target), {
+        navigate("/checkout/" + encodeURIComponent(target), {
           replace: true,
         });
       }
       if (!target) return;
       const next = await apiPost<Order>(
         "/api/v1/payments/order",
-        { purpose: "booking", refId: target },
+        { purpose: registrationId ? "registration" : "booking", refId: target },
         token,
         keyFor("order:" + target, rotated),
       );
@@ -148,5 +176,11 @@ export function useCheckout() {
     prepare,
     pay,
     signIn,
+    hold,
+    startsAt,
+    endsAt,
+    registrationId,
+    resourceId,
+    alternatives,
   };
 }

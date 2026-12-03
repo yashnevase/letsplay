@@ -7,6 +7,7 @@ test("confirms a selected slot through TEST MODE checkout", async ({
   await page.goto("/venues/bengaluru/indiranagar-sports-hub/court-1");
   const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("Date (India time)").fill(date);
+  await page.locator('button[data-status="available"]').first().click();
   await page.getByRole("link", { name: "Book this slot" }).first().click();
   await expect(page.getByText("TEST MODE — no real money")).toBeVisible();
   const go = page.getByRole("button", { name: "Continue to test payment" });

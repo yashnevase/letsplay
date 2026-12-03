@@ -1,144 +1,87 @@
-/** Display advisory availability in the venue's local time, with no sign-in requirement. */
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
+import { Grid, Selection } from "../features/booking/Inventory";
+/** Poll advisory inventory and keep selection separate from availability. */
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { apiGet } from "../lib/api";
-
-const zone = "Asia/Kolkata";
-const time = new Intl.DateTimeFormat("en-IN", {
-  timeZone: zone,
-  hour: "numeric",
-  minute: "2-digit",
-});
-const money = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-});
-interface Resource {
+import { localDate } from "../lib/format";
+import { useSeo } from "../hooks/useSeo";
+import { DateStrip, type Slot } from "../components/ui/booking";
+import { Chip, QueryState } from "../components/ui/core";
+type Resource = {
   id: string;
   name: string;
   venue: { name: string };
   sport: { name: string };
-}
-interface Grid {
-  slots: {
-    startsAt: string;
-    endsAt: string;
-    pricePaise: number;
-    status: string;
-    secondsLeft?: number;
-  }[];
-}
-
+};
 export function Component() {
   const { citySlug, venueSlug, resourceSlug } = useParams();
-  const parent = `/venues/${citySlug}/${venueSlug}`;
+  const parent = "/venues/" + citySlug + "/" + venueSlug;
+  const [search] = useSearchParams();
+  const [date, setDate] = useState(() => search.get("date") ?? localDate());
+  const [selected, setSelected] = useState("");
   const path = parent + "/" + resourceSlug;
-  const [date, setDate] = useState(() =>
-    new Date().toLocaleDateString("sv-SE", { timeZone: zone }),
-  );
-  const resource = useQuery({
+  const court = useQuery({
     queryKey: ["resource", path],
     queryFn: ({ signal }) => apiGet<Resource>("/api/v1" + path, signal),
     retry: false,
   });
-  const id = resource.data?.id;
-  const grid = useQuery({
+  const id = court.data?.id;
+  const slots = useQuery({
     queryKey: ["slots", id, date],
-    enabled: Boolean(id && date),
-    refetchInterval: 3000,
-    staleTime: 3000,
+    enabled: !!id && !!date,
+    refetchInterval: 5000,
     queryFn: ({ signal }) =>
-      apiGet<Grid>(
-        `/api/v1/resources/${id}/slots?date=${encodeURIComponent(date)}`,
+      apiGet<{ slots: Slot[] }>(
+        `/api/v1/resources/${id}/slots?date=${date}`,
         signal,
       ),
   });
-  return (
-    <main className="mx-auto max-w-3xl p-6">
-      <a className="underline" href={parent}>
-        {resource.data?.venue.name ?? "Back to venue"}
-      </a>
-      {resource.isPending && <p role="status">Loading court…</p>}
-      {resource.isError && (
-        <button
-          className="min-h-11 underline"
-          onClick={() => void resource.refetch()}
-        >
-          Court unavailable. Try again
-        </button>
-      )}
-      {resource.data && (
-        <>
-          <h1 className="mt-5 text-3xl font-semibold">{resource.data.name}</h1>
-          <p>{resource.data.sport.name}</p>
-          <label className="my-4 block">
-            Date (India time)
-            <input
-              className="block min-h-11 rounded border bg-white px-2"
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
-          </label>
-          <SlotResults date={date} grid={grid} resourceId={resource.data.id} />
-        </>
-      )}
-    </main>
+  const picked = slots.data?.slots.find(
+    (slot) => slot.startsAt === selected && slot.status === "available",
   );
-}
-
-function SlotResults({
-  date,
-  grid,
-  resourceId,
-}: {
-  date: string;
-  resourceId: string;
-  grid: UseQueryResult<Grid>;
-}) {
+  useSeo(
+    court.data?.name ?? "Court availability",
+    "Check opening times, prices and bookable slots.",
+  );
+  function change(value: string) {
+    setDate(value);
+    setSelected("");
+  }
   return (
-    <>
-      {!date && <p>Choose a date to see availability.</p>}
-      {date && grid.isPending && <p role="status">Loading slots…</p>}
-      {grid.isError && (
-        <button
-          className="min-h-11 underline"
-          onClick={() => void grid.refetch()}
-        >
-          Slots unavailable. Try again
-        </button>
-      )}
-      {grid.data?.slots.length === 0 && <p>No slots on this date.</p>}
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {grid.data?.slots.map((slot) => (
-          <li key={slot.startsAt} className="rounded border bg-white p-3">
-            <p className="font-semibold">
-              {time.formatRange(new Date(slot.startsAt), new Date(slot.endsAt))}
-            </p>
-            <p>
-              {money.format(slot.pricePaise / 100)} ·{" "}
-              <span className="capitalize">{slot.status}</span>
-              {slot.secondsLeft === undefined ? "" : ` (${slot.secondsLeft}s)`}
-            </p>
-            {slot.status === "available" && (
-              <a
-                className="inline-flex min-h-11 items-center underline"
-                href={
-                  "/checkout?" +
-                  new URLSearchParams({
-                    resourceId,
-                    startsAt: slot.startsAt,
-                    endsAt: slot.endsAt,
-                  })
-                }
-              >
-                Book this slot
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
+    <main className="shell page stack">
+      <Link className="button w-fit" to={parent}>
+        ← {court.data?.venue.name ?? "Venue"}
+      </Link>
+      <QueryState query={court}>
+        {court.data && (
+          <>
+            <div>
+              <Chip>{court.data.sport.name}</Chip>
+              <h1 className="headline mt-3">{court.data.name}</h1>
+              <p className="muted">Choose a date and time to play.</p>
+            </div>
+            <DateStrip date={date} onChange={change} />
+            <label className="field max-w-xs">
+              Date (India time)
+              <input
+                type="date"
+                value={date}
+                onChange={(event) => change(event.target.value)}
+              />
+            </label>
+            <div className="grid gap-5 lg:grid-cols-[3fr_1fr]">
+              <Grid
+                date={date}
+                slots={slots}
+                picked={picked}
+                select={setSelected}
+              />
+              <Selection picked={picked} selected={selected} id={id} />
+            </div>
+          </>
+        )}
+      </QueryState>
+    </main>
   );
 }

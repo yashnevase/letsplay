@@ -1,5 +1,8 @@
 /** Apply session, browser integrity and permission checks to tournament writes. */
 import { Router } from "express";
+import { z } from "zod";
+import { page } from "../community/schema";
+import { getTournament, listManaged, listPublic } from "./discovery/controller";
 import { authenticate } from "../../middleware/authenticate";
 import { csrfProtect } from "../../middleware/csrf-protect";
 import { requirePermission } from "../../middleware/require-permission";
@@ -14,6 +17,37 @@ import {
 } from "./schema";
 
 export const tournamentRoutes = Router();
+const slug = z
+  .string()
+  .min(1)
+  .max(191)
+  .regex(/^[a-z0-9-]+$/);
+tournamentRoutes.get(
+  "/tournaments",
+  validate(
+    page.extend({
+      sport: slug.optional(),
+      city: slug.optional(),
+      status: z
+        .enum(["registration_open", "scheduled", "live", "completed"])
+        .optional(),
+    }),
+    "query",
+  ),
+  listPublic,
+);
+tournamentRoutes.get(
+  "/tournaments/:slug",
+  validate(z.object({ slug }).strict(), "params"),
+  getTournament,
+);
+tournamentRoutes.get(
+  "/manage/tournaments",
+  authenticate,
+  requirePermission("tournament:manage:own"),
+  validate(page, "query"),
+  listManaged,
+);
 const browser = [authenticate, csrfProtect];
 const manage = requirePermission("tournament:manage:own");
 tournamentRoutes.post(

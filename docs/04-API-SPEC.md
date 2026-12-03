@@ -37,6 +37,7 @@ Access: **G** guest · **U** signed-in user · **O** organizer (own scope) · **
 | POST | /bookings/hold | U | `{resourceId,startsAt,endsAt}` + `Idempotency-Key` → 201 held, 200 for a matching replay, or 409 `SLOT_TAKEN` with up to three `details.alternatives`. Reusing a key for a different hold returns 409 `CONFLICT`. |
 | GET | /bookings/mine | U | |
 | GET | /bookings/:code | U (owner) | ticket data incl. QR payload |
+| GET | /bookings/holds/:id | U (owner) | checkout summary and hold expiry |
 | POST | /bookings/:id/cancel | U (owner) | at least `CANCEL_CUTOFF_HOURS` before start; releases slot rows and queues a test refund for a paid booking. |
 | POST | /payments/order | U | `{purpose:'booking'\|'registration', refId}` with `Idempotency-Key` → `{orderId, amountPaise, provider, status}`. Amount comes from the saved payable. |
 | POST | /payments/verify | U | `{orderId,paymentId,signature}`; idempotent |

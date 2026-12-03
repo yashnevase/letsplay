@@ -5,9 +5,11 @@ import { apiGet, apiPost } from "../../lib/api";
 export function CheckoutLogin({
   pending,
   signIn,
+  title,
 }: {
   pending: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  title?: string;
 }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
@@ -54,7 +56,9 @@ export function CheckoutLogin({
       }}
     >
       <h2 className="text-xl font-semibold">
-        {mode === "login" ? "Sign in to hold your slot" : "Create an account"}
+        {mode === "login"
+          ? (title ?? "Sign in to hold your slot")
+          : "Create an account"}
       </h2>
       {mode === "signup" && (
         <label>

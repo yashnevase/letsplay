@@ -19,6 +19,13 @@ adminRoutes.get(
 const venue = requirePermission("venue:manage:any");
 const users = requirePermission("user:moderate");
 adminRoutes.get(
+  "/venues",
+  authenticate,
+  venue,
+  validate(page, "query"),
+  c.list("venues"),
+);
+adminRoutes.get(
   "/overview",
   authenticate,
   requirePermission("admin:overview"),

@@ -5,6 +5,7 @@ import {
   openGames,
   publicTournament,
   publicVenue,
+  visibleUser,
 } from "../community/repository";
 import {
   activeAnnouncements,
@@ -28,6 +29,7 @@ export async function homeRails(now: Date) {
     upcomingTournaments,
     openGamesRows,
     pinnedAnnouncements,
+    winners,
   ] = await Promise.all([
     prisma.banner.findMany({
       where: activeBanners(now),
@@ -77,6 +79,20 @@ export async function homeRails(now: Date) {
       orderBy: [{ startsAt: "desc" }, { id: "desc" }],
       take: rail,
     }),
+    prisma.achievement.findMany({
+      where: {
+        kind: "tournament_winner",
+        user: visibleUser,
+        tournament: { isPrivate: false, deletedAt: null, status: "completed" },
+      },
+      select: {
+        id: true,
+        user: { select: { name: true, username: true } },
+        tournament: { select: { name: true, slug: true } },
+      },
+      orderBy: [{ awardedAt: "desc" }, { id: "desc" }],
+      take: rail,
+    }),
   ]);
   return {
     banners,
@@ -84,6 +100,11 @@ export async function homeRails(now: Date) {
     upcomingTournaments,
     openGames: openGamesRows,
     pinnedAnnouncements,
+    winners: winners.flatMap((row) =>
+      row.tournament
+        ? [{ id: row.id, player: row.user, tournament: row.tournament }]
+        : [],
+    ),
   };
 }
 export async function eveningInventory(start: Date, end: Date, now: Date) {

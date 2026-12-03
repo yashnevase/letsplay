@@ -1,15 +1,18 @@
 /** Let guests filter venues and follow stable, server-rendered URLs. */
+import { VenueResults } from "../features/catalog/VenueResults";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
-import { useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { apiGet, apiGetPage } from "../lib/api";
-
+import { FilterBar } from "../components/ui/core";
+import { useSeo } from "../hooks/useSeo";
+import { BottomSheet } from "../components/ui/overlays";
 interface Option {
   id: string;
   slug: string;
   name: string;
 }
-interface Venue {
+export interface Venue {
   id: string;
   slug: string;
   name: string;
@@ -18,13 +21,21 @@ interface Venue {
   city: Option;
   resourceCount: number;
 }
-
 export function Component() {
   const params = useParams();
-  const [city, setCity] = useState(params.citySlug ?? "");
-  const [sport, setSport] = useState(params.sportSlug ?? "");
+  const [initial] = useSearchParams();
+  useSeo("Explore venues", "Find sports venues and courts by city and sport.");
+  const startCity = routeFilter(params.citySlug, initial, "city");
+  const startSport = routeFilter(params.sportSlug, initial, "sport");
+  const [city, setCity] = useState(startCity);
+  const [sport, setSport] = useState(startSport);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(false);
+  useEffect(() => {
+    setCity(startCity);
+    setSport(startSport);
+  }, [startCity, startSport]);
   const cities = useQuery({
     queryKey: ["cities"],
     queryFn: ({ signal }) =>
@@ -36,23 +47,19 @@ export function Component() {
       apiGet<Option[]>("/api/v1/sports?limit=50", signal),
   });
   const results = useVenues(city, sport, search);
-  return (
-    <main className="mx-auto max-w-5xl p-6">
-      <a className="underline" href="/">
-        LetsPlay
-      </a>
-      <h1 className="mt-5 text-3xl font-semibold">Explore venues</h1>
-      <form
-        className="my-6 flex flex-wrap gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSearch(q.trim());
-        }}
-      >
-        <label>
+  const form = (
+    <form
+      className="stack"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSearch(q.trim());
+        setFilters(false);
+      }}
+    >
+      <FilterBar>
+        <label className="field">
           City
           <select
-            className="block min-h-11 rounded border bg-white px-2"
             value={city}
             onChange={(event) => setCity(event.target.value)}
           >
@@ -64,10 +71,9 @@ export function Component() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="field">
           Sport
           <select
-            className="block min-h-11 rounded border bg-white px-2"
             value={sport}
             onChange={(event) => setSport(event.target.value)}
           >
@@ -79,27 +85,51 @@ export function Component() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="field">
           Venue or area
           <input
-            className="block min-h-11 rounded border px-2"
             value={q}
             maxLength={100}
             onChange={(event) => setQ(event.target.value)}
           />
         </label>
-        <button className="min-h-11 self-end rounded bg-[var(--accent)] px-4 text-white">
-          Search
-        </button>
-      </form>
+      </FilterBar>
+      <button className="button primary w-fit">Search</button>
+    </form>
+  );
+  return (
+    <main className="shell page stack">
+      <h1 className="headline">Explore venues</h1>
+      <p className="muted">Find a court for your next game.</p>
+      <div className="hidden sm:block">{form}</div>
+      <button
+        type="button"
+        className="button primary w-fit sm:hidden"
+        onClick={() => setFilters(true)}
+      >
+        Filters
+      </button>
+      <BottomSheet
+        open={filters}
+        title="Filter venues"
+        onClose={() => setFilters(false)}
+      >
+        {filters && form}
+      </BottomSheet>
       {(cities.isError || sports.isError) && (
         <p role="status">Some filters are unavailable.</p>
       )}
-      <VenueResults results={results} />
+      <VenueResults results={results} date={initial.get("date") ?? ""} />
     </main>
   );
 }
-
+function routeFilter(
+  param: string | undefined,
+  query: URLSearchParams,
+  key: string,
+) {
+  return param ?? query.get(key) ?? "";
+}
 function useVenues(city: string, sport: string, search: string) {
   return useInfiniteQuery({
     queryKey: ["venues", city, sport, search],
@@ -114,57 +144,4 @@ function useVenues(city: string, sport: string, search: string) {
     },
     getNextPageParam: (page) => page.meta?.nextCursor,
   });
-}
-
-function VenueResults({ results }: { results: ReturnType<typeof useVenues> }) {
-  const venues = results.data?.pages.flatMap((page) => page.data) ?? [];
-  return (
-    <>
-      {results.isPending && <p role="status">Loading venues…</p>}
-      {results.isError && (
-        <button
-          className="min-h-11 underline"
-          onClick={() => void results.refetch()}
-        >
-          Could not load venues. Try again
-        </button>
-      )}
-      {results.isSuccess && !venues.length && (
-        <p>No matches. Try another city, sport, or search.</p>
-      )}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {venues.map((venue) => (
-          <li key={venue.id}>
-            <a
-              href={`/venues/${venue.city.slug}/${venue.slug}`}
-              className="block overflow-hidden rounded-xl border bg-white"
-            >
-              <img
-                className="aspect-video w-full object-cover"
-                src={venue.coverUrl}
-                alt=""
-                width="960"
-                height="540"
-                loading="lazy"
-              />
-              <div className="p-4">
-                <h2 className="font-semibold">{venue.name}</h2>
-                <p>{venue.address}</p>
-                <p>{venue.resourceCount} courts</p>
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-      {results.hasNextPage && (
-        <button
-          className="mt-4 min-h-11 underline"
-          disabled={results.isFetchingNextPage}
-          onClick={() => void results.fetchNextPage()}
-        >
-          {results.isFetchingNextPage ? "Loading…" : "Load more venues"}
-        </button>
-      )}
-    </>
-  );
 }
