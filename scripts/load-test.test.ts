@@ -27,11 +27,13 @@ it("targets the selected endpoint and counts throttled responses separately", as
       "2",
       "--seconds",
       "0.5",
+      "--rps",
+      "8",
     ]);
     const result = JSON.parse(stdout);
     expect(result.url).toContain("/api/v1/home");
-    expect(result.status_counts[200]).toBeGreaterThan(0);
-    expect(result.status_counts[429]).toBeGreaterThan(0);
+    expect(result.offered_rps).toBe(8);
+    expect(result.status_counts).toEqual({ 200: 2, 429: 2 });
     expect(result.success_latency_ms.samples).toBe(result.status_counts[200]);
     expect(result.success_latency_ms.p95).toBeGreaterThanOrEqual(0);
     expect(result.errors).toBe(result.status_counts[429]);

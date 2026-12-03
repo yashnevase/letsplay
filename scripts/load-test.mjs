@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Measure successful local fixture reads independently of throttling and failures. */
 import { parseArgs } from "node:util";
+import { setTimeout as wait } from "node:timers/promises";
 
 const {
   positionals: [base],
@@ -13,19 +14,24 @@ const {
     date: { type: "string" },
     users: { type: "string", default: "50" },
     seconds: { type: "string", default: "20" },
+    rps: { type: "string" },
   },
 });
 const users = Number(values.users);
 const seconds = Number(values.seconds);
+const offeredRps = values.rps === undefined ? null : Number(values.rps);
+const invalidRate =
+  offeredRps !== null && (!Number.isFinite(offeredRps) || offeredRps <= 0);
 if (
   !base ||
   !Number.isSafeInteger(users) ||
   users < 1 ||
   !Number.isFinite(seconds) ||
-  seconds <= 0
+  seconds <= 0 ||
+  invalidRate
 ) {
   console.error(
-    "Usage: node scripts/load-test.mjs <baseUrl> [--path /api/v1/home | --resource <id> --date YYYY-MM-DD] [--users 50] [--seconds 20]",
+    "Usage: node scripts/load-test.mjs <baseUrl> [--path /api/v1/home | --resource <id> --date YYYY-MM-DD] [--users 50] [--seconds 20] [--rps rate]",
   );
   process.exit(2);
 }
@@ -44,10 +50,22 @@ const statusCounts = {};
 let requests = 0;
 let networkErrors = 0;
 let rateLimit = null;
-const stopAt = performance.now() + seconds * 1000;
+const startAt = performance.now();
+const stopAt = startAt + seconds * 1000;
+let scheduled = 0;
+
+async function nextRequest() {
+  if (performance.now() >= stopAt) return false;
+  if (offeredRps === null) return true;
+  const due = startAt + (scheduled++ * 1000) / offeredRps;
+  if (due >= stopAt) return false;
+  const delay = due - performance.now();
+  if (delay > 0) await wait(delay);
+  return true;
+}
 
 async function worker() {
-  while (performance.now() < stopAt) {
+  while (await nextRequest()) {
     const started = performance.now();
     requests++;
     try {
@@ -78,6 +96,7 @@ console.log(
       url: url.href,
       users,
       seconds,
+      offered_rps: offeredRps,
       requests,
       rps: Number((requests / seconds).toFixed(1)),
       status_counts: statusCounts,
