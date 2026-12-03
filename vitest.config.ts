@@ -9,6 +9,7 @@ export default defineConfig({
       "apps/server/src/**/*.test.ts",
       "apps/server/prisma/**/*.test.ts",
       "packages/scheduler/src/**/*.test.ts",
+      "scripts/**/*.test.ts",
     ],
     setupFiles: ["tests/test-env.ts"],
   },

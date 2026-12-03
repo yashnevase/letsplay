@@ -1,37 +1,100 @@
 #!/usr/bin/env node
-// Minimal dependency-free load test: concurrent readers hit the slot grid; reports latency percentiles and error rate.
-// Usage: node scripts/load-test.mjs <baseUrl> --resource <uuid> --date 2026-12-05 --users 50 --seconds 20
-// Status: written by the kit author, NOT yet run. For heavier tests consider k6 or autocannon, but keep results in docs/evidence/.
-const [base, ...rest] = process.argv.slice(2);
-if (!base) { console.error('Usage: node scripts/load-test.mjs <baseUrl> --resource <uuid> --date YYYY-MM-DD [--users 50] [--seconds 20]'); process.exit(2); }
-const opt = {};
-for (let i = 0; i < rest.length; i += 2) opt[rest[i].replace(/^--/, '')] = rest[i + 1];
-const users = Number(opt.users ?? 50), seconds = Number(opt.seconds ?? 20);
-const path = opt.resource && opt.date ? `/api/v1/resources/${opt.resource}/slots?date=${opt.date}` : '/healthz';
-const url = base.replace(/\/$/, '') + path;
+/** Measure successful local fixture reads independently of throttling and failures. */
+import { parseArgs } from "node:util";
 
-const lat = []; let errors = 0, total = 0;
-const stopAt = Date.now() + seconds * 1000;
+const {
+  positionals: [base],
+  values,
+} = parseArgs({
+  allowPositionals: true,
+  options: {
+    path: { type: "string" },
+    resource: { type: "string" },
+    date: { type: "string" },
+    users: { type: "string", default: "50" },
+    seconds: { type: "string", default: "20" },
+  },
+});
+const users = Number(values.users);
+const seconds = Number(values.seconds);
+if (
+  !base ||
+  !Number.isSafeInteger(users) ||
+  users < 1 ||
+  !Number.isFinite(seconds) ||
+  seconds <= 0
+) {
+  console.error(
+    "Usage: node scripts/load-test.mjs <baseUrl> [--path /api/v1/home | --resource <id> --date YYYY-MM-DD] [--users 50] [--seconds 20]",
+  );
+  process.exit(2);
+}
+const origin = new URL(base);
+const path =
+  values.path ??
+  (values.resource && values.date
+    ? `/api/v1/resources/${encodeURIComponent(values.resource)}/slots?${new URLSearchParams({ date: values.date })}`
+    : "/healthz");
+const url = new URL(path, origin);
+if (url.origin !== origin.origin || !["http:", "https:"].includes(url.protocol))
+  throw new Error("Expected a same-origin HTTP endpoint");
+
+const samples = [];
+const statusCounts = {};
+let requests = 0;
+let networkErrors = 0;
+let rateLimit = null;
+const stopAt = performance.now() + seconds * 1000;
 
 async function worker() {
-  while (Date.now() < stopAt) {
-    const t = performance.now();
+  while (performance.now() < stopAt) {
+    const started = performance.now();
+    requests++;
     try {
-      const r = await fetch(url);
-      await r.arrayBuffer();
-      if (!r.ok) errors++;
-    } catch { errors++; }
-    lat.push(performance.now() - t); total++;
+      const response = await fetch(url, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      });
+      statusCounts[response.status] = (statusCounts[response.status] ?? 0) + 1;
+      rateLimit ??= response.headers.get("ratelimit-policy");
+      await response.arrayBuffer();
+      if (response.ok) samples.push(performance.now() - started);
+    } catch {
+      networkErrors++;
+    }
   }
 }
-await Promise.all(Array.from({ length: users }, worker));
 
-lat.sort((a, b) => a - b);
-const q = (p) => lat[Math.min(lat.length - 1, Math.floor((p / 100) * lat.length))]?.toFixed(1);
-const result = {
-  url, users, seconds, requests: total, rps: +(total / seconds).toFixed(1),
-  errors, error_rate: +(errors / Math.max(1, total)).toFixed(4),
-  p50_ms: q(50), p95_ms: q(95), p99_ms: q(99), max_ms: lat.at(-1)?.toFixed(1),
-  measured_at: new Date().toISOString(),
+await Promise.all(Array.from({ length: users }, worker));
+samples.sort((a, b) => a - b);
+const percentile = (fraction) => {
+  const sample = samples[Math.ceil(fraction * samples.length) - 1];
+  return sample === undefined ? null : Number(sample.toFixed(1));
 };
-console.log(JSON.stringify(result, null, 2));
+const errors = requests - samples.length;
+console.log(
+  JSON.stringify(
+    {
+      url: url.href,
+      users,
+      seconds,
+      requests,
+      rps: Number((requests / seconds).toFixed(1)),
+      status_counts: statusCounts,
+      network_errors: networkErrors,
+      rate_limit_policy: rateLimit,
+      errors,
+      error_rate: Number((errors / Math.max(1, requests)).toFixed(4)),
+      success_latency_ms: {
+        samples: samples.length,
+        p50: percentile(0.5),
+        p95: percentile(0.95),
+        p99: percentile(0.99),
+        max: percentile(1),
+      },
+      measured_at: new Date().toISOString(),
+    },
+    null,
+    2,
+  ),
+);
