@@ -28,7 +28,8 @@ jobs:
       RUN_DATABASE_TESTS: "true"
       COOKIE_SECURE: "true"
       DATABASE_PROVIDER: ${{ matrix.db }}
-      DATABASE_URL: ${{ matrix.db == 'postgresql' && 'postgresql://postgres:postgres@localhost:5432/letsplay_test' || 'file:./ci.db' }}
+      # SQLite admits one writer. Queue concurrent HTTP work in its local connection pool.
+      DATABASE_URL: ${{ matrix.db == 'postgresql' && 'postgresql://postgres:postgres@localhost:5432/letsplay_test' || 'file:./ci.db?connection_limit=1' }}
       JWT_ACCESS_SECRET: ci-only-secret-ci-only-secret-ci-only
       PAYMENT_PROVIDER: mock
       PAYMENT_WEBHOOK_SECRET: ci-only-webhook-secret
