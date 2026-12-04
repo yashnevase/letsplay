@@ -1,15 +1,23 @@
 # Release record
 
-- Tag:
-- Live URL:
-- Commit:
-- CI run:
-- Deployed at (UTC):
-- Test counts: unit __ / integration __ / race __ runs / e2e __
-- Race test: N=__ parallel, result: 1 winner (attach output)
-- Load test: users __, p50 __ ms, p95 __ ms, error rate __ (infra: __; attach file)
-- Lighthouse: home __ / slot page __ (perf, a11y)
-- Known limitations:
+## v1.0.0 release candidate
+
+| Field | Verified state |
+|---|---|
+| Tag | `v1.0.0` planned. Production tagging is pending host configuration and a verified public origin. |
+| Candidate commit | `b8091b0` on `main` |
+| Live guest URL | Pending. GitHub had no production deployment or homepage URL during the rehearsal. |
+| CI run | Passed. [Candidate main-branch run 47259817032](https://github.com/yashnevase/letsplay/actions/runs/47259817032) |
+| Deployment UTC | Pending production provisioning. |
+| Local tests | 91 PostgreSQL tests passed. SQLite passed 90 and skipped the PostgreSQL-specific suspension race. Seven Chromium journeys passed, with the known optional regression and two screenshot jobs skipped. Typecheck, lint, Knip and build passed. |
+| Booking race | Five rounds on each engine. Each round had 20 concurrent buyers, one winner, nineteen `409 SLOT_TAKEN` responses, one active booking and one slot row. |
+| Production rehearsal | Fresh PostgreSQL applied both migrations. Two reference-data runs left exactly three cities and six sports. The production demo guard rejected the demo seed. The healthy v1.0.0 build and guest smoke checks passed locally. [Switch and release rehearsal](db-switch-v1.0.0.md) |
+| Load summary | Local paced runs used four workers at eight requests/s. After the fix, slots p50/p95/p99 were 2.9/5.3/90.6 ms and home 2.7/5.3/127.6 ms. Both had zero errors and peaked at one open PostgreSQL connection. [Raw results and EXPLAIN plans](load-test-2026-12-03.txt) |
+| Lighthouse | Local mobile performance and accessibility were 81/100 on home and 91/100 on the Indiranagar Sports Hub venue page. [Scores](lighthouse-2026-12-03.json) |
+
+The local benchmark does not establish deployed capacity. The checkout countdown after booking confirmation remains a known issue. [Finding 24](review-findings.md)
+
+The preceding GitHub run passed the PostgreSQL and production-smoke jobs. Its SQLite capacity race hit the test timeout. The candidate CI runs SQLite fixture files serially and gives each Prisma client a single SQLite connection. The race tests still send concurrent HTTP requests. [Preceding CI run](https://github.com/yashnevase/letsplay/actions/runs/47098604774)
 
 ## QA verification on 2026-12-03
 

@@ -84,3 +84,9 @@
 - Why this model/effort: -
 - Tests: 91 PostgreSQL tests, typecheck, lint, Knip and build passed. Both paced endpoint runs completed 80 requests with zero errors before and after. Two mobile Lighthouse audits completed.  | Commit: 72c1991
 - Outcome: Local PostgreSQL benchmark only because no deployment URL was provided. Peak home pool use fell from seven connections to one. Home p95 4.3 to 5.3 ms and p99 245.7 to 127.6 ms in the paired sample. Lighthouse performance scored 81 home and 91 venue.
+## 2026-12-04T03:34:35.230Z — Prepare v1.0.0 release and verify provider switch
+- Phase: 14  | Agent: lead  | Skill: release-engineering, backend-architecture, test-engineering, debugging, evidence-pack
+- Model: GPT-6  | Effort: low
+- Why this model/effort: -
+- Tests: 91 local PostgreSQL and 90 local SQLite tests passed, five booking races per engine, seven local Chromium journeys, and production reference-only startup and smoke. Typecheck, lint, Knip and build passed.  | Commit: b8091b0
+- Outcome: Rehearsed the SQLite to PostgreSQL switch. Production migrated both SQL files and ran city/sport upserts twice with no demo records. Added tag verification and deploy gate. Hosted CI: run 47259817032. Production host and URL remain pending.
